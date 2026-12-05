@@ -397,11 +397,14 @@ final class AniWowContentService: @unchecked Sendable {
         Self.trace("ANIWOW_DOWNLOAD_STEP 4")
 
         while process.isRunning {
+            Self.trace("ANIWOW_DOWNLOAD_STEP L1")
             Thread.sleep(forTimeInterval: 0.25)
+            Self.trace("ANIWOW_DOWNLOAD_STEP L2")
             if let text = readProgressTail(progressFile),
                let percentage = parsePercentage(text) {
                 progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
             }
+            Self.trace("ANIWOW_DOWNLOAD_STEP L3")
         }
         Self.trace("ANIWOW_DOWNLOAD_STEP 5")
         process.waitUntilExit()
