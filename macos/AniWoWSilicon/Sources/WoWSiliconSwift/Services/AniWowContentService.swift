@@ -117,6 +117,7 @@ final class AniWowContentService: @unchecked Sendable {
         into parentDirectory: URL,
         progress: @escaping @Sendable (AniWowProgress) -> Void
     ) async throws -> URL {
+        AniWowInstallLog.write("Preparing managed client directory", parentDirectory.path)
         try fileManager.createDirectory(at: parentDirectory, withIntermediateDirectories: true)
         let manifest = try decodeManifest()
         let existing = parentDirectory.appendingPathComponent("Client", isDirectory: true)
@@ -134,6 +135,7 @@ final class AniWowContentService: @unchecked Sendable {
         }
 
         let archive = parentDirectory.appendingPathComponent("aniwow-client.zip")
+        AniWowInstallLog.write("Starting client archive download", archive.path)
         try await Task.detached(priority: .userInitiated) { [self] in
             try downloadVerified(
                 url: manifest.client.archiveUrl,
@@ -148,6 +150,7 @@ final class AniWowContentService: @unchecked Sendable {
 
         let staging = parentDirectory.appendingPathComponent(".aniwow-client-\(UUID().uuidString)", isDirectory: true)
         defer { try? fileManager.removeItem(at: staging) }
+        AniWowInstallLog.write("Extracting client archive", staging.path)
         try extractZip(archive, to: staging)
         guard let clientRoot = findClientRoot(in: staging) else {
             throw AniWowContentError.clientNotFound
@@ -158,6 +161,7 @@ final class AniWowContentService: @unchecked Sendable {
         }
         try fileManager.moveItem(at: clientRoot, to: existing)
         try? fileManager.removeItem(at: archive)
+        AniWowInstallLog.write("Client moved into managed directory", existing.path)
         progress(.init(percent: 100, status: "AniWoW client downloaded and verified."))
         return existing
     }
@@ -371,29 +375,30 @@ final class AniWowContentService: @unchecked Sendable {
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+        let progressFile = destination.appendingPathExtension("progress")
+        try? fileManager.removeItem(at: progressFile)
         process.arguments = [
             "--location", "--fail", "--retry", "3", "--retry-delay", "2",
-            "--continue-at", "-", "--progress-bar",
+            "--continue-at", "-", "--progress-bar", "--stderr", progressFile.path,
             "--output", partial.path, url
         ]
-        let stderr = Pipe()
         process.standardOutput = FileHandle.nullDevice
-        process.standardError = stderr
+        process.standardError = FileHandle.nullDevice
         try process.run()
 
-        var progressBuffer = ""
-        while true {
-            let data = stderr.fileHandleForReading.availableData
-            if data.isEmpty { break }
-            progressBuffer += String(decoding: data, as: UTF8.self)
-            let pieces = progressBuffer.split(whereSeparator: { $0 == "\r" || $0 == "\n" })
-            progressBuffer = String(pieces.last ?? "")
-            if let text = pieces.last,
-               let percentage = parsePercentage(String(text)) {
+        while process.isRunning {
+            Thread.sleep(forTimeInterval: 0.25)
+            if let text = readProgressTail(progressFile),
+               let percentage = parsePercentage(text) {
                 progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
             }
         }
         process.waitUntilExit()
+        if let text = readProgressTail(progressFile),
+           let percentage = parsePercentage(text) {
+            progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
+        }
+        try? fileManager.removeItem(at: progressFile)
         guard process.terminationStatus == 0 else {
             throw AniWowContentError.downloadFailed(
                 "curl exited with status \(process.terminationStatus)."
@@ -454,6 +459,16 @@ final class AniWowContentService: @unchecked Sendable {
             return nil
         }
         return Double(text[range].dropLast())
+    }
+
+    private func readProgressTail(_ url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let end = try? handle.seekToEnd() else { return nil }
+        let start = max(0, end - 4096)
+        try? handle.seek(toOffset: start)
+        let data = (try? handle.readToEnd()) ?? Data()
+        return String(decoding: data, as: UTF8.self)
     }
 
     private func findClientRoot(in root: URL) -> URL? {

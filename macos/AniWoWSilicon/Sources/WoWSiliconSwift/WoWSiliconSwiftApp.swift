@@ -38,6 +38,7 @@ struct WoWSiliconSwiftApp: App {
     }
 
     private func configureApplication() {
+        AniWowInstallLog.write("Launcher started", appVersion)
         if let image = turtleIconImage() {
             NSApplication.shared.applicationIconImage = image
         }

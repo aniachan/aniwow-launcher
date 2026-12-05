@@ -34,8 +34,14 @@ struct WindowConfigurator: NSViewRepresentable {
         coordinator.configured = true
         window.isMovableByWindowBackground = true
         window.title = title
-        window.setContentSize(NSSize(width: width, height: height))
-        window.contentMinSize = NSSize(width: minimumWindowWidth, height: minimumWindowHeight)
+        let screenFrame = (window.screen ?? NSScreen.main)?.visibleFrame
+        let targetWidth = min(width, max(720, (screenFrame?.width ?? width) - 48))
+        let targetHeight = min(height, max(540, (screenFrame?.height ?? height) - 48))
+        window.setContentSize(NSSize(width: targetWidth, height: targetHeight))
+        window.contentMinSize = NSSize(
+            width: min(minimumWindowWidth, targetWidth),
+            height: min(minimumWindowHeight, targetHeight)
+        )
         window.styleMask.insert(.resizable)
         window.center()
         window.delegate = QuitOnCloseWindowDelegate.shared
