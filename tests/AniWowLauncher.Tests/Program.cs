@@ -15,6 +15,7 @@ try
     TestOneClickLoginArguments();
     await TestLauncherUpdateManifestAsync();
     TestLauncherDirectoryReplacement(root);
+    TestDiscordPresenceUnavailableIsNonFatal();
     Console.WriteLine("AniWowLauncher tests passed.");
     return 0;
 }
@@ -88,11 +89,15 @@ static void TestRealmArchiveMetadata()
         ClientArchiveURL=https://wow.nyania.eu:8444/downloads/client.zip
         ClientArchiveSHA256=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
         ClientArchiveBytes=12345
+        DiscordApplicationId=123456789012345678
+        DiscordLargeImageKey=aniwow
         """;
 
     var realm = new RealmConfigurationService().Parse(config, "1.0.0");
     Assert(realm.ClientArchiveBytes == 12345, "Client archive size was not parsed.");
     Assert(realm.ClientArchiveUrl.EndsWith("/client.zip", StringComparison.Ordinal), "Client archive URL was not parsed.");
+    Assert(realm.DiscordApplicationId == "123456789012345678", "Discord application ID was not parsed.");
+    Assert(realm.DiscordLargeImageKey == "aniwow", "Discord image key was not parsed.");
 }
 
 static void TestOneClickLoginArguments()
@@ -150,6 +155,14 @@ static void TestLauncherDirectoryReplacement(string root)
     Assert(launchedDirectory == install, "Updated launcher was not started from the install directory.");
     Assert(Directory.EnumerateDirectories(root, ".launcher-install.aniwow-backup-*").Any(),
         "Previous launcher directory was not preserved for recovery.");
+}
+
+static void TestDiscordPresenceUnavailableIsNonFatal()
+{
+    using var presence = new DiscordPresenceService();
+    presence.Configure("123456789012345678", "aniwow", true);
+    presence.SetActivity("Ready to play");
+    presence.Configure("", "", false);
 }
 
 static byte[] CreateClientArchive()

@@ -16,6 +16,12 @@ process exits, and restarts the updated launcher. A failed check falls through
 to the installed launcher, and the previous directory is retained beside it
 for recovery.
 
+Discord Rich Presence appears as **Playing AniWoW** when the realm supplies a
+Discord application ID and the Discord desktop client is running. It displays
+the current launcher/game stage, never the player's account name or password,
+and can be disabled in Settings. `DiscordLargeImageKey` optionally points to an
+asset uploaded under the Discord application.
+
 ## Player flow
 
 1. Run `AniWowLauncher.exe`.

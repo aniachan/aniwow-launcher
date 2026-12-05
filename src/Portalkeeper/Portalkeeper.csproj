@@ -3,10 +3,10 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>AniWowLauncher</AssemblyName>
-    <Version>2.2.0</Version>
-    <AssemblyVersion>2.2.0.0</AssemblyVersion>
-    <FileVersion>2.2.0.0</FileVersion>
-    <InformationalVersion>2.2.0</InformationalVersion>
+    <Version>2.3.0</Version>
+    <AssemblyVersion>2.3.0.0</AssemblyVersion>
+    <FileVersion>2.3.0.0</FileVersion>
+    <InformationalVersion>2.3.0</InformationalVersion>
     <Product>AniWoW Launcher</Product>
     <Description>A warm, guided WotLK 3.3.5a launcher for AniWoW.</Description>
     <Nullable>enable</Nullable>
@@ -31,20 +31,16 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\config\aniwow.realm.conf"
-          Link="config\aniwow.realm.conf"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\config\aniwow.realm.conf" Link="config\aniwow.realm.conf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Keep RID-less builds portable; flatten the native asset for Windows x64 publish. -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == '' Or '$(RuntimeIdentifier)' == 'win-x64'">
-    <None Update="runtimes/win-x64/native/StormLib.dll;runtimes/win-x64/native/StormLib.LICENSE.txt"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest">
+    <None Update="runtimes/win-x64/native/StormLib.dll;runtimes/win-x64/native/StormLib.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest">
       <TargetPath Condition="'$(RuntimeIdentifier)' == 'win-x64'">%(Filename)%(Extension)</TargetPath>
     </None>
   </ItemGroup>

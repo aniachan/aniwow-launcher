@@ -10,54 +10,54 @@
     MinHeight="540"
     Title="AniWoW Launcher Settings"
     WindowStartupLocation="CenterOwner"
-    Background="#2B111C">
+    Background="#061019">
 
     <Window.Styles>
         <Style Selector="Button">
-            <Setter Property="Background" Value="#4B2232" />
-            <Setter Property="Foreground" Value="#FFF6F3" />
-            <Setter Property="BorderBrush" Value="#D98BA3" />
+            <Setter Property="Background" Value="#142B3A" />
+            <Setter Property="Foreground" Value="#EAF8FF" />
+            <Setter Property="BorderBrush" Value="#416C83" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="9" />
             <Setter Property="Padding" Value="15,8" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button:pointerover">
-            <Setter Property="Background" Value="#682D43" />
-            <Setter Property="BorderBrush" Value="#FFD0DD" />
+            <Setter Property="Background" Value="#1D4358" />
+            <Setter Property="BorderBrush" Value="#64D9F7" />
         </Style>
         <Style Selector="Border.card">
-            <Setter Property="Background" Value="#E6381726" />
-            <Setter Property="BorderBrush" Value="#D8B8788C" />
+            <Setter Property="Background" Value="#E80A1B27" />
+            <Setter Property="BorderBrush" Value="#4E7990" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="16" />
             <Setter Property="Padding" Value="17" />
         </Style>
         <Style Selector="CheckBox">
-            <Setter Property="Foreground" Value="#F1DDE2" />
+            <Setter Property="Foreground" Value="#D6E7EE" />
         </Style>
         <Style Selector="TextBlock.eyebrow">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="#F2BFCE" />
+            <Setter Property="Foreground" Value="#65D7F4" />
             <Setter Property="LetterSpacing" Value="1.6" />
         </Style>
     </Window.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto">
         <Border Grid.Row="0" Height="120" ClipToBounds="True"
-                BorderBrush="#EFA6BB" BorderThickness="0,0,0,1">
+                BorderBrush="#4E7990" BorderThickness="0,0,0,1">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Offset="0" Color="#35131F" />
-                    <GradientStop Offset="0.58" Color="#7B304C" />
-                    <GradientStop Offset="1" Color="#C1788A" />
+                    <GradientStop Offset="0" Color="#061019" />
+                    <GradientStop Offset="0.58" Color="#123247" />
+                    <GradientStop Offset="1" Color="#315A70" />
                 </LinearGradientBrush>
             </Border.Background>
             <Grid Margin="22,14" ColumnDefinitions="92,*,Auto">
                 <Border Width="78" Height="78" CornerRadius="39"
-                        BorderBrush="#FFD7A5" BorderThickness="2"
-                        Background="#2A111B">
+                        BorderBrush="#E7C87E" BorderThickness="2"
+                        Background="#07131C">
                     <Image Source="/Assets/AniWoW/aniwow-crest.png"
                            Margin="4" Stretch="Uniform" />
                 </Border>
@@ -65,13 +65,13 @@
                             VerticalAlignment="Center" Spacing="3">
                     <TextBlock Text="ANIWOW SETTINGS"
                                FontFamily="Georgia" FontSize="29"
-                               FontWeight="Bold" Foreground="#FFF0BD" />
+                               FontWeight="Bold" Foreground="#F3D586" />
                     <TextBlock Text="Client, account, realm and launch preferences"
-                               FontSize="13" Foreground="#F6DEE4" />
+                               FontSize="13" Foreground="#D6E7EE" />
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="SOFT • COZY • READY"
                            VerticalAlignment="Center" FontSize="10"
-                           Foreground="#FFDCE5" LetterSpacing="1.3" />
+                           Foreground="#79DDF5" LetterSpacing="1.3" />
             </Grid>
         </Border>
 
@@ -80,10 +80,10 @@
                 <Border Classes="card">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                         <Border Width="46" Height="46" CornerRadius="23"
-                                Background="#5B273A" BorderBrush="#D58CA1"
+                                Background="#173249" BorderBrush="#4E7990"
                                 BorderThickness="1">
                             <TextBlock Text="C" FontFamily="Georgia" FontSize="21"
-                                       Foreground="#FFE1A9"
+                                       Foreground="#F3D586"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
@@ -91,9 +91,9 @@
                             <TextBlock Text="WOW CLIENT" Classes="eyebrow" />
                             <TextBlock Text="{Binding ClientPath}"
                                        FontSize="14" FontWeight="SemiBold"
-                                       Foreground="#FFF7F2" />
+                                       Foreground="#F2FBFF" />
                             <TextBlock Text="{Binding ClientStatus}"
-                                       FontSize="12" Foreground="#DDB6C2" />
+                                       FontSize="12" Foreground="#91ACB9" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -101,10 +101,10 @@
                 <Border Classes="card">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                         <Border Width="46" Height="46" CornerRadius="23"
-                                Background="#5B273A" BorderBrush="#D58CA1"
+                                Background="#173249" BorderBrush="#4E7990"
                                 BorderThickness="1">
                             <TextBlock Text="R" FontFamily="Georgia" FontSize="21"
-                                       Foreground="#FFE1A9"
+                                       Foreground="#F3D586"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
@@ -112,9 +112,9 @@
                             <TextBlock Text="REALM" Classes="eyebrow" />
                             <TextBlock Text="{Binding RealmName}"
                                        FontFamily="Georgia" FontSize="20"
-                                       Foreground="#FFF7F2" />
+                                       Foreground="#F2FBFF" />
                             <TextBlock Text="{Binding RealmStatus}"
-                                       FontSize="12" Foreground="#DDB6C2" />
+                                       FontSize="12" Foreground="#91ACB9" />
                             <Button Content="CHANGE REALM" Click="ChangeRealm_Click"
                                     IsVisible="{Binding CanChangeRealm}"
                                     IsEnabled="{Binding CanSwitchRealm}"
@@ -127,9 +127,9 @@
                     <StackPanel Spacing="6">
                         <TextBlock Text="LAUNCH ENVIRONMENT" Classes="eyebrow" />
                         <TextBlock Text="{Binding LaunchEnvironmentStatus}"
-                                   FontSize="13" Foreground="#F3DDE2" />
+                                   FontSize="13" Foreground="#C4D7DF" />
                         <TextBlock Text="Windows launches the game directly. Linux uses Wine/Proton-compatible Wine prefixes when available."
-                                   FontSize="11" Foreground="#C99EAB" />
+                                   FontSize="11" Foreground="#819CAA" />
                     </StackPanel>
                 </Border>
 
@@ -140,21 +140,27 @@
                                   IsChecked="{Binding RememberLogin, Mode=TwoWay}"
                                   IsEnabled="{Binding CanRememberLogin}" />
                         <TextBlock Text="{Binding RememberLoginHint}"
-                                   FontSize="11" Foreground="#C99EAB" />
-                        <Border Height="1" Background="#6B3948" Margin="0,3" />
+                                   FontSize="11" Foreground="#819CAA" />
+                        <Border Height="1" Background="#31576B" Margin="0,3" />
                         <CheckBox Content="Hide the launcher while World of Warcraft is running"
                                   IsChecked="{Binding HidePortalkeeperWhileGameRuns, Mode=TwoWay}" />
                         <TextBlock Text="The launcher returns when the game closes."
-                                   FontSize="11" Foreground="#C99EAB" />
+                                   FontSize="11" Foreground="#819CAA" />
+                        <Border Height="1" Background="#31576B" Margin="0,3" />
+                        <CheckBox Content="Show AniWoW activity in Discord"
+                                  IsChecked="{Binding DiscordRichPresenceEnabled, Mode=TwoWay}"
+                                  IsEnabled="{Binding DiscordPresenceAvailable}" />
+                        <TextBlock Text="{Binding DiscordPresenceStatus}"
+                                   FontSize="11" Foreground="#819CAA" />
                     </StackPanel>
                 </Border>
 
                 <Border Classes="card">
                     <StackPanel Spacing="8">
                         <TextBlock Text="{Binding ApplicationVersion}"
-                                   Foreground="#FFE1A9" FontWeight="Bold" />
+                                   Foreground="#F3D586" FontWeight="Bold" />
                         <TextBlock Text="{Binding UpdateStatus}"
-                                   Foreground="#F3DDE2" />
+                                   Foreground="#C4D7DF" />
                         <WrapPanel>
                             <Button Content="CHECK FOR UPDATES"
                                     Click="CheckForUpdates_Click"
@@ -170,12 +176,12 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="2" Background="#24101A"
-                BorderBrush="#8C5364" BorderThickness="0,1,0,0"
+        <Border Grid.Row="2" Background="#061019"
+                BorderBrush="#416B80" BorderThickness="0,1,0,0"
                 Padding="22,10">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="AniWoW keeps the original client safe and only writes managed realm files."
-                           FontSize="11" Foreground="#B78E9A"
+                           FontSize="11" Foreground="#7898A7"
                            VerticalAlignment="Center" />
                 <Button Grid.Column="1" Content="CLOSE" Click="Close_Click" />
             </Grid>

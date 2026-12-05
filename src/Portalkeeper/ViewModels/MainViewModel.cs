@@ -11,7 +11,7 @@ using Portalkeeper.Services;
 
 namespace Portalkeeper.ViewModels;
 
-public sealed partial class MainViewModel : INotifyPropertyChanged
+public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly GitHubAddonSourceService _gitHubAddonSourceService;
     private readonly AddonService _addonService;
@@ -26,6 +26,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private readonly RealmArmoryService _realmArmoryService;
     private readonly ClientDistributionService _clientDistributionService;
     private readonly CredentialStore _credentialStore;
+    private readonly DiscordPresenceService _discordPresence = new();
     private readonly SemaphoreSlim _addonRefreshLock = new(1, 1);
     private readonly SemaphoreSlim _realmHealthLock = new(1, 1);
 
@@ -509,6 +510,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(CanDownloadClient));
             OnPropertyChanged(nameof(CanEnterRealm));
             OnPropertyChanged(nameof(CanRepairClient));
+            RefreshDiscordPresence();
         }
     }
 
@@ -529,6 +531,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             _clientDownloadPercent = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(ClientDownloadPercentText));
+            RefreshDiscordPresence();
         }
     }
 
@@ -711,6 +714,32 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         ? "Stored with Windows DPAPI or your Linux secret service."
         : "This device has no usable secure credential service; the game still signs in, but the password will not be saved.";
 
+    public bool DiscordPresenceAvailable =>
+        !string.IsNullOrWhiteSpace(_realmInfo?.DiscordApplicationId);
+
+    public bool DiscordRichPresenceEnabled
+    {
+        get => _savedSettings.DiscordRichPresenceEnabled;
+        set
+        {
+            if (_savedSettings.DiscordRichPresenceEnabled == value)
+                return;
+            _savedSettings.DiscordRichPresenceEnabled = value;
+            OnPropertyChanged();
+            SaveSettings();
+            RefreshDiscordPresence();
+            OnPropertyChanged(nameof(DiscordPresenceStatus));
+        }
+    }
+
+    public string DiscordPresenceStatus => !RealmConfigured
+        ? "Realm configuration is not loaded."
+        : !DiscordPresenceAvailable
+            ? "Discord Rich Presence needs an application ID for this realm."
+            : DiscordRichPresenceEnabled
+                ? "Shows “Playing AniWoW” and your current launcher/game activity."
+                : "Discord Rich Presence is off.";
+
     public bool HidePortalkeeperWhileGameRuns
     {
         get => _hidePortalkeeperWhileGameRuns;
@@ -746,6 +775,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(EnterRealmButtonText));
             OnPropertyChanged(nameof(CanAcceptLogin));
             OnPropertyChanged(nameof(CanRepairClient));
+            RefreshDiscordPresence();
         }
     }
 
@@ -776,6 +806,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(EnterRealmButtonText));
             OnPropertyChanged(nameof(CanAcceptLogin));
             OnPropertyChanged(nameof(CanRepairClient));
+            RefreshDiscordPresence();
         }
     }
 
@@ -1128,8 +1159,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowClientDownload));
         OnPropertyChanged(nameof(CanDownloadClient));
         OnPropertyChanged(nameof(CanAcceptLogin));
+        OnPropertyChanged(nameof(DiscordPresenceAvailable));
+        OnPropertyChanged(nameof(DiscordPresenceStatus));
         OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
         NotifyWorkflowChanged();
+        RefreshDiscordPresence();
         UpdateLaunchReadinessStatus();
     }
 
@@ -1420,7 +1454,36 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowClientDownload));
         OnPropertyChanged(nameof(CanDownloadClient));
         OnPropertyChanged(nameof(CanEnterRealm));
+        RefreshDiscordPresence();
     }
+
+    private void RefreshDiscordPresence()
+    {
+        var applicationId = _realmInfo?.DiscordApplicationId ?? string.Empty;
+        var imageKey = _realmInfo?.DiscordLargeImageKey ?? string.Empty;
+        _discordPresence.Configure(
+            applicationId,
+            imageKey,
+            DiscordRichPresenceEnabled && applicationId.Length > 0);
+
+        if (applicationId.Length == 0)
+            return;
+
+        var state = IsGameRunning
+            ? "Exploring Northrend • Icecrown Citadel"
+            : IsDownloadingClient
+                ? $"Downloading client • {ClientDownloadPercent:0}%"
+                : RepairRequested
+                    ? "Repairing the game client"
+                    : IsClientStep
+                        ? "Installing the game client"
+                        : IsPlayStep
+                            ? "Ready to play"
+                            : "Signing in";
+        _discordPresence.SetActivity(state, IsGameRunning);
+    }
+
+    public void Dispose() => _discordPresence.Dispose();
 
     // ---------------------------------------------------------
     // Property notification

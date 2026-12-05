@@ -21,10 +21,12 @@ public partial class App : Application
             desktop.MainWindow = updateWindow;
             updateWindow.ContinueToLauncher += (_, _) =>
             {
+                var viewModel = new MainViewModel();
                 var mainWindow = new MainWindow
                 {
-                    DataContext = new MainViewModel()
+                    DataContext = viewModel
                 };
+                desktop.Exit += (_, _) => viewModel.Dispose();
                 desktop.MainWindow = mainWindow;
                 mainWindow.Show();
                 updateWindow.Close();

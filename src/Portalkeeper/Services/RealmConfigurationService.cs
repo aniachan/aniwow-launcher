@@ -68,6 +68,15 @@ public sealed class RealmConfigurationService
         var gameRealmName = Get("Realm", "GameRealmName");
         if (gameRealmName.Any(char.IsControl) || gameRealmName.Contains('"') || gameRealmName.Contains('\\'))
             throw new InvalidDataException("GameRealmName contains characters that cannot be written to Config.wtf.");
+        var discordApplicationId = Get("Services", "DiscordApplicationId");
+        if (discordApplicationId.Length > 0 &&
+            (!discordApplicationId.All(char.IsAsciiDigit) ||
+             discordApplicationId.Length is < 17 or > 20))
+            throw new InvalidDataException("DiscordApplicationId must be a 17-20 digit Discord application ID.");
+        var discordLargeImageKey = Get("Services", "DiscordLargeImageKey");
+        if (discordLargeImageKey.Length > 0 &&
+            !Regex.IsMatch(discordLargeImageKey, @"^[A-Za-z0-9_-]{1,64}$"))
+            throw new InvalidDataException("DiscordLargeImageKey contains invalid characters.");
         var minimum = Get("Portalkeeper", "MinimumVersion", true);
         if (CompareVersions(currentVersion ?? CurrentVersion, minimum) < 0)
             throw new InvalidDataException($"This realm requires AniWoW Launcher {minimum} or newer; installed version is {currentVersion ?? CurrentVersion}. Upgrade before using it.");
@@ -146,6 +155,8 @@ var modeValue = ini["Client"].ContainsKey("RuntimeMode") ? Get("Client", "Runtim
             ClientArchiveUrl = ManagedPath.Url(Get("Services", "ClientArchiveURL"), true),
             ClientArchiveSha256 = ManagedPath.Hash(Get("Services", "ClientArchiveSHA256")),
             ClientArchiveBytes = PositiveLong("Services", "ClientArchiveBytes"),
+            DiscordApplicationId = discordApplicationId,
+            DiscordLargeImageKey = discordLargeImageKey,
             Addons = addons, Patches = patches };
     }
     internal static IReadOnlyList<string> ParseClientRequirements(string value)

@@ -8,4 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Portalkeeper\Portalkeeper.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
+  </ItemGroup>
 </Project>

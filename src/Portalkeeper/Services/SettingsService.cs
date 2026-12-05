@@ -76,4 +76,5 @@ public sealed class PortalkeeperSettings
     public bool HidePortalkeeperWhileGameRuns { get; set; } = true;
     public string RememberedUsername { get; set; } = string.Empty;
     public bool RememberLogin { get; set; } = true;
+    public bool DiscordRichPresenceEnabled { get; set; } = true;
 }
