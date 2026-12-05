@@ -38,7 +38,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        viewModel.SetClientDirectory(folder.Path.LocalPath);
+        await viewModel.SetClientDirectoryAsync(folder.Path.LocalPath);
     }
 
     private async void DownloadClient_Click(
@@ -59,10 +59,10 @@ public partial class MainWindow : Window
             await viewModel.DownloadClientAsync(folder.Path.LocalPath);
     }
 
-    private void AcceptLogin_Click(object? sender, RoutedEventArgs e)
+    private async void AcceptLogin_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel viewModel)
-            viewModel.AcceptLogin();
+            await viewModel.AcceptLoginAsync();
     }
 
     private void ChangeLogin_Click(object? sender, RoutedEventArgs e)
@@ -251,6 +251,13 @@ public partial class MainWindow : Window
         if (DataContext is MainViewModel vm)
             await new ManagePatchesWindow { DataContext = vm }.ShowDialog(this);
     }
+
+    private async void Extras_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            await new ContentOptionsWindow { DataContext = vm }.ShowDialog(this);
+    }
+
     private void ViewRelease_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm) vm.ViewRelease();

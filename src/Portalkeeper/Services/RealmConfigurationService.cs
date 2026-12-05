@@ -132,7 +132,9 @@ var modeValue = ini["Client"].ContainsKey("RuntimeMode") ? Get("Client", "Runtim
                 if (!destinations.Add("Interface/AddOns/" + directory)) throw new InvalidDataException("Duplicate addon destination.");
                 addons.Add(new AddonDefinition { Id = key.ToLowerInvariant(), Name = name, Folder = directory,
                     Required = requirement == ComponentRequirement.Required, Recommended = requirement == ComponentRequirement.Recommended,
-                    GitUrl = source == "GitHub" ? url : "", DownloadUrl = source == "HTTP" ? url : "", Ref = reference });
+                    GitUrl = source == "GitHub" ? url : "", DownloadUrl = source == "HTTP" ? url : "",
+                    Ref = reference, Sha256 = ManagedPath.Hash(Get(section, "SHA256")),
+                    Version = Get(section, "Version") });
             }
             else
             {

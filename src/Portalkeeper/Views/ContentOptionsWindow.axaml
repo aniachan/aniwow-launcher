@@ -1,0 +1,167 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Portalkeeper.ViewModels"
+    x:Class="Portalkeeper.Views.ContentOptionsWindow"
+    x:DataType="vm:MainViewModel"
+    Title="Project Reforged &amp; Addons"
+    Width="760"
+    Height="640"
+    MinWidth="700"
+    MinHeight="580"
+    WindowStartupLocation="CenterOwner"
+    Background="#061019">
+
+    <Window.Styles>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#142B3A" />
+            <Setter Property="Foreground" Value="#EAF8FF" />
+            <Setter Property="BorderBrush" Value="#416C83" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="16,9" />
+        </Style>
+        <Style Selector="Button:pointerover">
+            <Setter Property="Background" Value="#1D4358" />
+            <Setter Property="BorderBrush" Value="#64D9F7" />
+        </Style>
+        <Style Selector="Button:disabled">
+            <Setter Property="Background" Value="#10212B" />
+            <Setter Property="Foreground" Value="#617A86" />
+            <Setter Property="BorderBrush" Value="#294451" />
+        </Style>
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#56D7FF" />
+            <Setter Property="BorderBrush" Value="#BEF3FF" />
+            <Setter Property="Foreground" Value="#06131C" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="#E80A1B27" />
+            <Setter Property="BorderBrush" Value="#4E7990" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="16,13" />
+        </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="Foreground" Value="#E8F3F8" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style Selector="TextBlock.eyebrow">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#65D7F4" />
+            <Setter Property="LetterSpacing" Value="1.5" />
+        </Style>
+        <Style Selector="ProgressBar">
+            <Setter Property="Foreground" Value="#56D7FF" />
+            <Setter Property="Background" Value="#07141E" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Background="#E6071520"
+                BorderBrush="#416B80" BorderThickness="0,0,0,1"
+                Padding="20,15">
+            <Grid ColumnDefinitions="56,*,Auto">
+                <Border Width="46" Height="46" CornerRadius="23"
+                        Background="#07131C" BorderBrush="#E7C87E"
+                        BorderThickness="1">
+                    <Image Source="/Assets/AniWoW/aniwow-crest.png"
+                           Margin="3" Stretch="Uniform" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0"
+                            VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="REALM EXTRAS"
+                               FontFamily="Georgia" FontSize="25"
+                               FontWeight="Bold" Foreground="#F3D586" />
+                    <TextBlock Text="Choose what the launcher installs for AniWoW."
+                               FontSize="12" Foreground="#AFC6D1" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="AUTO-SYNCED AFTER SIGN-IN"
+                           VerticalAlignment="Center" FontSize="9"
+                           FontWeight="Bold" Foreground="#79DDF5"
+                           LetterSpacing="1.2" />
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="20,16" Spacing="12">
+                <Border Classes="card">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <CheckBox Content="Project Reforged — all components"
+                                      IsChecked="{Binding ProjectReforgedEnabled, Mode=TwoWay}" />
+                            <TextBlock Text="HD characters, creatures, environments, gear, maps, sounds, weather, upright orcs, DXVK, LuxVelum, Lexara fonts and extra light shaders."
+                                       FontSize="11" Foreground="#91ACB9" />
+                            <TextBlock Text="First install downloads about 18.65 GiB and can resume after interruption."
+                                       FontSize="10" Foreground="#E7C87E" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="#142B3A"
+                                BorderBrush="#416C83" BorderThickness="1"
+                                CornerRadius="12" Padding="10,5"
+                                VerticalAlignment="Top">
+                            <TextBlock Text="RECOMMENDED"
+                                       FontSize="9" FontWeight="Bold"
+                                       Foreground="#79DDF5" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="OPTIONAL ADDONS" Classes="eyebrow" />
+                        <CheckBox Content="Deadly Boss Mods — raid and dungeon warnings"
+                                  IsChecked="{Binding DbmAddonEnabled, Mode=TwoWay}" />
+                        <CheckBox Content="Mapster — cleaner, larger world map"
+                                  IsChecked="{Binding MapsterAddonEnabled, Mode=TwoWay}" />
+                        <CheckBox Content="Bagnon — unified bag and bank interface"
+                                  IsChecked="{Binding BagnonAddonEnabled, Mode=TwoWay}" />
+                        <CheckBox Content="AtlasLoot — dungeon, raid and vendor loot browser"
+                                  IsChecked="{Binding AtlasLootAddonEnabled, Mode=TwoWay}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="SYNC STATUS" Classes="eyebrow" />
+                        <TextBlock Text="{Binding SelectedContentStatus}"
+                                   FontSize="12" Foreground="#D5E4EB" />
+                        <Grid>
+                            <ProgressBar Height="16" Minimum="0" Maximum="100"
+                                         Value="{Binding EnhancementPercent}" />
+                            <TextBlock Text="{Binding EnhancementPercentText}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontSize="9" FontWeight="Bold"
+                                       Foreground="#06131C" />
+                        </Grid>
+                        <TextBlock Text="{Binding EnhancementStatus}"
+                                   FontSize="10" Foreground="#819CAA" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Switching an option off removes that launcher-managed addon on the next sync. Project Reforged original files are retained in launcher backups."
+                           FontSize="10" Foreground="#7897A6" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="#E607141E"
+                BorderBrush="#416B80" BorderThickness="0,1,0,0"
+                Padding="20,11">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Changes are saved automatically; sync applies them to the client."
+                           FontSize="10" Foreground="#7897A6"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="9">
+                    <Button Content="SYNC NOW"
+                            Click="Sync_Click"
+                            IsEnabled="{Binding CanSynchronizeContent}"
+                            Classes="primary" />
+                    <Button Content="CLOSE" Click="Close_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

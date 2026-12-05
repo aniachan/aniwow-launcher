@@ -16,6 +16,8 @@ try
     await TestLauncherUpdateManifestAsync();
     TestLauncherDirectoryReplacement(root);
     TestDiscordPresenceUnavailableIsNonFatal();
+    TestContentSettingsDefaults(root);
+    await TestProjectReforgedRemovalRestoresOriginalsAsync(root);
     Console.WriteLine("AniWowLauncher tests passed.");
     return 0;
 }
@@ -91,6 +93,14 @@ static void TestRealmArchiveMetadata()
         ClientArchiveBytes=12345
         DiscordApplicationId=123456789012345678
         DiscordLargeImageKey=aniwow
+        [Addon.dbm]
+        Name=Deadly Boss Mods
+        Requirement=Optional
+        SourceType=HTTP
+        SourceURL=https://downloads.example.test/dbm.zip
+        InstallDirectory=DBM-Core
+        SHA256=c98d638239ce4cf84c544bea217abc8a5f027d00beb76e92801f9696ec932a27
+        Version=11.0.0
         """;
 
     var realm = new RealmConfigurationService().Parse(config, "1.0.0");
@@ -98,6 +108,10 @@ static void TestRealmArchiveMetadata()
     Assert(realm.ClientArchiveUrl.EndsWith("/client.zip", StringComparison.Ordinal), "Client archive URL was not parsed.");
     Assert(realm.DiscordApplicationId == "123456789012345678", "Discord application ID was not parsed.");
     Assert(realm.DiscordLargeImageKey == "aniwow", "Discord image key was not parsed.");
+    var dbm = realm.Addons.Single(addon => addon.Id == "dbm");
+    Assert(dbm.Sha256 == "c98d638239ce4cf84c544bea217abc8a5f027d00beb76e92801f9696ec932a27",
+        "Addon SHA-256 was not parsed.");
+    Assert(dbm.Version == "11.0.0", "Addon version was not parsed.");
 }
 
 static void TestOneClickLoginArguments()
@@ -163,6 +177,59 @@ static void TestDiscordPresenceUnavailableIsNonFatal()
     presence.Configure("123456789012345678", "aniwow", true);
     presence.SetActivity("Ready to play");
     presence.Configure("", "", false);
+}
+
+static void TestContentSettingsDefaults(string root)
+{
+    var settings = new SettingsService(Path.Combine(root, "settings", "defaults.json")).Load();
+    Assert(settings.ProjectReforgedEnabled, "Project Reforged should default on.");
+    Assert(settings.DbmAddonEnabled, "DBM should default on.");
+    Assert(settings.MapsterAddonEnabled, "Mapster should default on.");
+    Assert(settings.BagnonAddonEnabled, "Bagnon should default on.");
+    Assert(settings.AtlasLootAddonEnabled, "AtlasLoot should default on.");
+}
+
+static async Task TestProjectReforgedRemovalRestoresOriginalsAsync(string root)
+{
+    var client = Path.Combine(root, "project-reforged-removal");
+    var stateDirectory = Path.Combine(client, ".portalkeeper", "project-reforged");
+    var originals = Path.Combine(client, ".portalkeeper", "backups", "project-reforged", "originals");
+    Directory.CreateDirectory(stateDirectory);
+    Directory.CreateDirectory(Path.Combine(originals, "Data", "patch-5.MPQ"));
+    Directory.CreateDirectory(Path.Combine(client, "Data", "patch-5.MPQ"));
+
+    await File.WriteAllTextAsync(Path.Combine(stateDirectory, "state.json"), """
+        {
+          "Version": "1.6.2",
+          "WowPatched": false,
+          "Files": ["d3d9.dll"],
+          "FileHashes": {
+            "d3d9.dll": "f82d4e8f48ecf0d23c4bb2b989cdd1f5136476f596b21ed43e146f9a92be9b9b"
+          },
+          "Directories": ["Data/patch-5.MPQ"]
+        }
+        """);
+    await File.WriteAllTextAsync(Path.Combine(client, "d3d9.dll"), "managed-dxvk");
+    await File.WriteAllTextAsync(Path.Combine(originals, "d3d9.dll"), "original-d3d9");
+    await File.WriteAllTextAsync(
+        Path.Combine(client, "Data", "patch-5.MPQ", "managed.bls"), "managed-shaders");
+    await File.WriteAllTextAsync(
+        Path.Combine(originals, "Data", "patch-5.MPQ", "original.bls"), "original-shaders");
+
+    await new ProjectReforgedInstallerService().RemoveAsync(client);
+
+    Assert(await File.ReadAllTextAsync(Path.Combine(client, "d3d9.dll")) == "original-d3d9",
+        "Project Reforged removal did not restore the original managed file.");
+    Assert(File.Exists(Path.Combine(client, "Data", "patch-5.MPQ", "original.bls")),
+        "Project Reforged removal did not restore the original shader directory.");
+    Assert(!File.Exists(Path.Combine(client, "Data", "patch-5.MPQ", "managed.bls")),
+        "Project Reforged removal retained the managed shader directory.");
+    Assert(!Directory.Exists(stateDirectory),
+        "Project Reforged state directory was not cleared after removal.");
+    Assert(Directory.EnumerateDirectories(
+            Path.Combine(client, ".portalkeeper", "backups", "project-reforged"),
+            "removed-*").Any(),
+        "Project Reforged removal did not retain a recovery copy.");
 }
 
 static byte[] CreateClientArchive()

@@ -9,6 +9,15 @@ The fixed-size launcher uses one main card and a guided three-stage flow:
 **Account**, **Client**, then **Play**. Progress, install actions and repair are
 shown in context rather than spread across separate dashboard cards.
 
+After sign-in, the launcher automatically synchronizes selected realm extras.
+The **Extras** screen provides independent toggles for Project Reforged and the
+optional DBM, Mapster, Bagnon and AtlasLoot addons. Project Reforged installs
+its full current component set from the project's official distribution URLs:
+resumable, SHA-256 verified MPQs plus DXVK, LuxVelum, Lexara fonts, additional
+light shaders and the St0ny Reforged executable preset. A first install is
+about 18.65 GiB. Launcher-managed originals are backed up before replacement
+and restored when Project Reforged is switched off.
+
 On every launch, it checks the public AniWoW manifest first. When a newer
 release is available, it downloads the release ZIP, verifies its SHA-256,
 starts a temporary updater, replaces the launcher directory after the current
@@ -30,7 +39,8 @@ asset uploaded under the Discord application.
    extracts it safely and validates build 12340.
 4. Enter the same account username and game password created on the website.
 5. Select **Play AniWoW**. The launcher prepares the realm configuration,
-   installs required managed patches/addons and signs in to World of Warcraft.
+   installs the selected extras and required managed content, then signs in to
+   World of Warcraft.
 
 The 17.7 GB archive is kept resumable as a `.part` file. A verified archive is
 removed after successful extraction. Passwords use Windows DPAPI; Linux uses

@@ -16,6 +16,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly GitHubAddonSourceService _gitHubAddonSourceService;
     private readonly AddonService _addonService;
     private readonly AddonInstallerService _addonInstallerService;
+    private readonly ProjectReforgedInstallerService _projectReforgedInstallerService;
     private readonly PersonalAddonService _personalAddonService;
     private readonly ClientService _clientService;
     private readonly SettingsService _settingsService;
@@ -29,6 +30,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly DiscordPresenceService _discordPresence = new();
     private readonly SemaphoreSlim _addonRefreshLock = new(1, 1);
     private readonly SemaphoreSlim _realmHealthLock = new(1, 1);
+    private readonly SemaphoreSlim _contentSyncLock = new(1, 1);
 
     private bool _isRefreshingConfiguration;
     private bool _isManagingComponents;
@@ -126,6 +128,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private bool _isLaunching;
     private bool _isGameRunning;
+    private bool _isEnhancingContent;
+    private double _enhancementPercent;
+    private string _enhancementStatus =
+        "Project Reforged and selected addons have not been synchronized yet.";
     private bool _hidePortalkeeperWhileGameRuns = true;
     private PortalkeeperSettings _savedSettings = new();
     private bool _transmogrificationSupported;
@@ -160,6 +166,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         _gitHubAddonSourceService = new GitHubAddonSourceService();
         _addonService = new AddonService();
         _addonInstallerService = new AddonInstallerService();
+        _projectReforgedInstallerService = new ProjectReforgedInstallerService();
         _personalAddonService = new PersonalAddonService();
         _clientService = new ClientService();
         _settingsService = settingsService ?? new SettingsService();
@@ -477,6 +484,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged(nameof(ShowClientDownload));
             OnPropertyChanged(nameof(CanDownloadClient));
             OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
+            OnPropertyChanged(nameof(ContentReady));
+            OnPropertyChanged(nameof(SelectedContentStatus));
             NotifyWorkflowChanged();
         }
     }
@@ -571,7 +580,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
                 _realmInfo.ClientArchiveBytes,
                 _realmInfo.ClientArchiveSha256,
                 progress);
-            SetClientDirectory(result.ClientPath);
+            await SetClientDirectoryAsync(result.ClientPath);
             ClientDownloadStatus = ClientValid
                 ? "AniWoW client installed and verified."
                 : "The client was extracted, but its build could not be verified.";
@@ -651,9 +660,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     public string ClientStepDetail => RepairRequested
         ? "Repair / reinstall"
         : ClientValid ? "Installed" : "Download or locate";
-    public string PlayStepDetail => IsPlayStep ? "Ready to play" : "Waiting";
+    public string PlayStepDetail => IsPlayStep
+        ? ContentReady ? "Ready to play" : "Installing extras"
+        : "Waiting";
 
-    public void AcceptLogin()
+    public async Task AcceptLoginAsync()
     {
         if (!CanAcceptLogin)
             return;
@@ -662,6 +673,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         _loginAccepted = true;
         NotifyWorkflowChanged();
         UpdateLaunchReadinessStatus();
+        await SynchronizeSelectedContentAsync();
     }
 
     public void ChangeLogin()
@@ -754,6 +766,300 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public bool ProjectReforgedEnabled
+    {
+        get => _savedSettings.ProjectReforgedEnabled;
+        set => SetContentOption(
+            nameof(ProjectReforgedEnabled),
+            value,
+            _savedSettings.ProjectReforgedEnabled,
+            enabled => _savedSettings.ProjectReforgedEnabled = enabled);
+    }
+
+    public bool DbmAddonEnabled
+    {
+        get => _savedSettings.DbmAddonEnabled;
+        set => SetContentOption(
+            nameof(DbmAddonEnabled),
+            value,
+            _savedSettings.DbmAddonEnabled,
+            enabled => _savedSettings.DbmAddonEnabled = enabled);
+    }
+
+    public bool MapsterAddonEnabled
+    {
+        get => _savedSettings.MapsterAddonEnabled;
+        set => SetContentOption(
+            nameof(MapsterAddonEnabled),
+            value,
+            _savedSettings.MapsterAddonEnabled,
+            enabled => _savedSettings.MapsterAddonEnabled = enabled);
+    }
+
+    public bool BagnonAddonEnabled
+    {
+        get => _savedSettings.BagnonAddonEnabled;
+        set => SetContentOption(
+            nameof(BagnonAddonEnabled),
+            value,
+            _savedSettings.BagnonAddonEnabled,
+            enabled => _savedSettings.BagnonAddonEnabled = enabled);
+    }
+
+    public bool AtlasLootAddonEnabled
+    {
+        get => _savedSettings.AtlasLootAddonEnabled;
+        set => SetContentOption(
+            nameof(AtlasLootAddonEnabled),
+            value,
+            _savedSettings.AtlasLootAddonEnabled,
+            enabled => _savedSettings.AtlasLootAddonEnabled = enabled);
+    }
+
+    private void SetContentOption(
+        string propertyName,
+        bool value,
+        bool current,
+        Action<bool> update)
+    {
+        if (value == current)
+            return;
+        update(value);
+        OnPropertyChanged(propertyName);
+        SaveSettings();
+        NotifyContentChanged();
+    }
+
+    public bool IsEnhancingContent
+    {
+        get => _isEnhancingContent;
+        private set
+        {
+            if (_isEnhancingContent == value)
+                return;
+            _isEnhancingContent = value;
+            OnPropertyChanged();
+            NotifyContentChanged();
+        }
+    }
+
+    public double EnhancementPercent
+    {
+        get => _enhancementPercent;
+        private set
+        {
+            if (Math.Abs(_enhancementPercent - value) < 0.01)
+                return;
+            _enhancementPercent = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EnhancementPercentText));
+            RefreshDiscordPresence();
+        }
+    }
+
+    public string EnhancementPercentText => $"{EnhancementPercent:0}%";
+
+    public string EnhancementStatus
+    {
+        get => _enhancementStatus;
+        private set
+        {
+            if (_enhancementStatus == value)
+                return;
+            _enhancementStatus = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectedContentStatus));
+        }
+    }
+
+    public bool ContentReady =>
+        IsIsolatedRealm ||
+        (ClientValid &&
+         !IsEnhancingContent &&
+         (!ProjectReforgedEnabled ||
+          _projectReforgedInstallerService.IsInstalled(ComponentInspectionPath)) &&
+         SelectedAddonOptions().All(option =>
+             !option.Enabled ||
+             _addons.Any(addon =>
+                 addon.Definition.Id.Equals(option.Id, StringComparison.OrdinalIgnoreCase) &&
+                 addon.IsInstalled &&
+                 !addon.IsUpdateAvailable)));
+
+    public string SelectedContentStatus
+    {
+        get
+        {
+            if (!ClientValid)
+                return "Select or install the AniWoW client first.";
+            if (IsIsolatedRealm)
+                return "This realm uses an isolated runtime; managed extras apply to direct clients.";
+            if (IsEnhancingContent)
+                return EnhancementStatus;
+            if (!AddonsLoaded)
+                return "Checking selected addon status...";
+            if (ContentReady)
+                return "Project Reforged and selected addons are ready.";
+
+            var missing = new List<string>();
+            if (ProjectReforgedEnabled &&
+                !_projectReforgedInstallerService.IsInstalled(ComponentInspectionPath))
+                missing.Add("Project Reforged");
+            foreach (var option in SelectedAddonOptions().Where(option => option.Enabled))
+            {
+                if (!_addons.Any(addon =>
+                        addon.Definition.Id.Equals(option.Id, StringComparison.OrdinalIgnoreCase) &&
+                        addon.IsInstalled &&
+                        !addon.IsUpdateAvailable))
+                    missing.Add(ContentName(option.Id));
+            }
+            return missing.Count == 0
+                ? "Selected content is ready."
+                : "Ready to install: " + string.Join(", ", missing);
+        }
+    }
+
+    public bool CanSynchronizeContent =>
+        ClientValid &&
+        !IsIsolatedRealm &&
+        RealmConfigured &&
+        LoginAccepted &&
+        !_isManagingComponents &&
+        !IsEnhancingContent &&
+        !IsDownloadingClient &&
+        !IsLaunching &&
+        !IsGameRunning;
+
+    public async Task ApplyContentOptionsAsync()
+    {
+        if (!CanSynchronizeContent)
+            return;
+        await SynchronizeSelectedContentAsync();
+    }
+
+    private async Task SynchronizeSelectedContentAsync()
+    {
+        if (!CanSynchronizeContent)
+            return;
+
+        await _contentSyncLock.WaitAsync();
+        try
+        {
+            if (IsEnhancingContent)
+                return;
+
+            _isManagingComponents = true;
+            IsEnhancingContent = true;
+            EnhancementPercent = 0;
+            EnhancementStatus = "Preparing selected content...";
+            OnPropertyChanged(nameof(CanSwitchRealm));
+
+            await LoadAddonsAsync();
+
+            if (ProjectReforgedEnabled &&
+                !_projectReforgedInstallerService.IsInstalled(ComponentInspectionPath))
+            {
+                var progress = new Progress<EnhancementProgress>(update =>
+                {
+                    EnhancementPercent = update.Percent;
+                    EnhancementStatus = update.Status;
+                    LaunchStatus = update.Status;
+                    RefreshDiscordPresence();
+                });
+                await _projectReforgedInstallerService.InstallAsync(
+                    ComponentInspectionPath,
+                    progress);
+            }
+            else if (!ProjectReforgedEnabled &&
+                     _projectReforgedInstallerService.IsInstalled(ComponentInspectionPath))
+            {
+                var progress = new Progress<EnhancementProgress>(update =>
+                {
+                    EnhancementPercent = update.Percent;
+                    EnhancementStatus = update.Status;
+                    LaunchStatus = update.Status;
+                });
+                await _projectReforgedInstallerService.RemoveAsync(
+                    ComponentInspectionPath,
+                    progress);
+            }
+
+            foreach (var option in SelectedAddonOptions())
+            {
+                var addon = _addons.SingleOrDefault(item =>
+                    item.Definition.Id.Equals(option.Id, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException(
+                        $"{ContentName(option.Id)} is not configured by this realm.");
+
+                if (option.Enabled && !addon.IsInstalled)
+                {
+                    EnhancementStatus = $"Installing {addon.Definition.Name}...";
+                    await _addonInstallerService.InstallOrUpdateAsync(
+                        ComponentInspectionPath,
+                        addon.Definition);
+                }
+                else if (!option.Enabled && addon.IsInstalled)
+                {
+                    EnhancementStatus = $"Removing {addon.Definition.Name}...";
+                    _addonInstallerService.Remove(
+                        ComponentInspectionPath,
+                        addon.Definition);
+                }
+            }
+
+            await LoadAddonsAsync();
+            EnhancementPercent = 100;
+            EnhancementStatus = "Selected content is ready.";
+            LaunchStatus = EnhancementStatus;
+        }
+        catch (Exception ex)
+        {
+            EnhancementStatus = UserErrorService.Format(
+                ex,
+                "Unable to synchronize selected content");
+            LaunchStatus = EnhancementStatus;
+        }
+        finally
+        {
+            _isManagingComponents = false;
+            IsEnhancingContent = false;
+            OnPropertyChanged(nameof(CanSwitchRealm));
+            NotifyContentChanged();
+        }
+        _contentSyncLock.Release();
+    }
+
+    private IReadOnlyList<(string Id, bool Enabled)> SelectedAddonOptions() =>
+        new[]
+        {
+            ("dbm", DbmAddonEnabled),
+            ("mapster", MapsterAddonEnabled),
+            ("bagnon", BagnonAddonEnabled),
+            ("atlasloot", AtlasLootAddonEnabled)
+        };
+
+    private static string ContentName(string id) => id switch
+    {
+        "dbm" => "Deadly Boss Mods",
+        "mapster" => "Mapster",
+        "bagnon" => "Bagnon",
+        "atlasloot" => "AtlasLoot",
+        _ => id
+    };
+
+    private void NotifyContentChanged()
+    {
+        OnPropertyChanged(nameof(ContentReady));
+        OnPropertyChanged(nameof(SelectedContentStatus));
+        OnPropertyChanged(nameof(CanSynchronizeContent));
+        OnPropertyChanged(nameof(EnterRealmButtonText));
+        OnPropertyChanged(nameof(PlayStepDetail));
+        OnPropertyChanged(nameof(CanEnterRealm));
+        OnPropertyChanged(nameof(CanSwitchRealm));
+        NotifyWorkflowChanged();
+        UpdateLaunchReadinessStatus();
+        RefreshDiscordPresence();
+    }
+
     public string LaunchEnvironmentStatus =>
         _realmLaunchService.GetLaunchEnvironmentSummary(ClientPath);
 
@@ -815,7 +1121,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             ? "LAUNCHING..."
             : IsGameRunning
                 ? "WORLD OF WARCRAFT RUNNING"
-                : "PLAY ANIWOW";
+                : IsEnhancingContent
+                    ? "INSTALLING EXTRAS..."
+                    : ContentReady
+                        ? "PLAY ANIWOW"
+                        : "FINISH EXTRAS";
 
     public bool CanEnterRealm =>
         !_isRefreshingConfiguration &&
@@ -824,6 +1134,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         RealmConfigured &&
         LoginAccepted &&
         CredentialsReady &&
+        ContentReady &&
+        !IsEnhancingContent &&
         (IsIsolatedRealm || (AddonsReady && PatchesReady)) &&
         !IsCheckingAddons &&
         !IsDownloadingClient &&
@@ -943,7 +1255,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     // Client operations
     // ---------------------------------------------------------
 
-    public void SetClientDirectory(string directoryPath)
+    public async Task SetClientDirectoryAsync(string directoryPath)
     {
         if (_isManagingComponents || IsLaunching || IsGameRunning) return;
         var client =
@@ -962,7 +1274,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(LaunchEnvironmentStatus));
 
         RefreshPatches();
-        _ = LoadAddonsAsync();
+        await LoadAddonsAsync();
+        if (LoginAccepted)
+            await SynchronizeSelectedContentAsync();
     }
 
     private void LoadSavedClient()
@@ -1370,6 +1684,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(AddonsReady));
         OnPropertyChanged(nameof(AddonStatusSymbol));
         OnPropertyChanged(nameof(Addons));
+        OnPropertyChanged(nameof(ContentReady));
+        OnPropertyChanged(nameof(SelectedContentStatus));
+        OnPropertyChanged(nameof(CanSynchronizeContent));
         OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
     }
 
@@ -1407,6 +1724,14 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         if (IsCheckingAddons)
         {
             LaunchStatus = "Checking managed addons...";
+            return;
+        }
+
+        if (!ContentReady)
+        {
+            LaunchStatus = IsEnhancingContent
+                ? EnhancementStatus
+                : SelectedContentStatus;
             return;
         }
 
@@ -1448,6 +1773,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(CanAcceptLogin));
         OnPropertyChanged(nameof(CanRepairClient));
         OnPropertyChanged(nameof(CanCancelRepair));
+        OnPropertyChanged(nameof(CanSynchronizeContent));
         OnPropertyChanged(nameof(AccountStepDetail));
         OnPropertyChanged(nameof(ClientStepDetail));
         OnPropertyChanged(nameof(PlayStepDetail));
@@ -1473,6 +1799,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             ? "Exploring Northrend • Icecrown Citadel"
             : IsDownloadingClient
                 ? $"Downloading client • {ClientDownloadPercent:0}%"
+                : IsEnhancingContent
+                    ? $"Installing extras • {EnhancementPercent:0}%"
                 : RepairRequested
                     ? "Repairing the game client"
                     : IsClientStep

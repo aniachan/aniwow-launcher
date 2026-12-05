@@ -77,4 +77,9 @@ public sealed class PortalkeeperSettings
     public string RememberedUsername { get; set; } = string.Empty;
     public bool RememberLogin { get; set; } = true;
     public bool DiscordRichPresenceEnabled { get; set; } = true;
+    public bool ProjectReforgedEnabled { get; set; } = true;
+    public bool DbmAddonEnabled { get; set; } = true;
+    public bool MapsterAddonEnabled { get; set; } = true;
+    public bool BagnonAddonEnabled { get; set; } = true;
+    public bool AtlasLootAddonEnabled { get; set; } = true;
 }
