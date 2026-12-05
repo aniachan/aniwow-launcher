@@ -63,7 +63,6 @@ final class AniWowContentServiceTests: XCTestCase {
         let digest = SHA256.hash(data: payload)
             .map { String(format: "%02x", $0) }
             .joined()
-        try? FileHandle.standardError.write(contentsOf: Data("ANIWOW_DOWNLOAD_STEP 0\n".utf8))
         let updates = ProgressRecorder()
         try AniWowContentService.shared.downloadVerified(
             url: source.absoluteString,

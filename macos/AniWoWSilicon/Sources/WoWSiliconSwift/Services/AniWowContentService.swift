@@ -356,14 +356,12 @@ final class AniWowContentService: @unchecked Sendable {
         expectedSha256: String,
         progress: @escaping @Sendable (Double, String) -> Void
     ) throws {
-        Self.trace("ANIWOW_DOWNLOAD_STEP 1")
         if fileManager.fileExists(atPath: destination.path),
            try sha256(destination) == expectedSha256.lowercased() {
             progress(1, "Verified")
             return
         }
 
-        Self.trace("ANIWOW_DOWNLOAD_STEP 2")
         try fileManager.createDirectory(
             at: destination.deletingLastPathComponent(),
             withIntermediateDirectories: true
@@ -379,7 +377,6 @@ final class AniWowContentService: @unchecked Sendable {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
         let progressFile = destination.appendingPathExtension("progress")
         try? fileManager.removeItem(at: progressFile)
-        Self.trace("ANIWOW_DOWNLOAD_STEP 3")
         process.arguments = [
             "--location", "--fail", "--retry", "3", "--retry-delay", "2",
             "--continue-at", "-", "--progress-bar", "--stderr", progressFile.path,
@@ -394,21 +391,15 @@ final class AniWowContentService: @unchecked Sendable {
             forWritingTo: URL(fileURLWithPath: "/dev/null")
         )
         try process.run()
-        Self.trace("ANIWOW_DOWNLOAD_STEP 4")
 
         while process.isRunning {
-            Self.trace("ANIWOW_DOWNLOAD_STEP L1")
             Thread.sleep(forTimeInterval: 0.25)
-            Self.trace("ANIWOW_DOWNLOAD_STEP L2")
             if let text = readProgressTail(progressFile),
                let percentage = parsePercentage(text) {
                 progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
             }
-            Self.trace("ANIWOW_DOWNLOAD_STEP L3")
         }
-        Self.trace("ANIWOW_DOWNLOAD_STEP 5")
         process.waitUntilExit()
-        Self.trace("ANIWOW_DOWNLOAD_STEP 6")
         if let text = readProgressTail(progressFile),
            let percentage = parsePercentage(text) {
             progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
@@ -420,28 +411,20 @@ final class AniWowContentService: @unchecked Sendable {
             )
         }
 
-        Self.trace("ANIWOW_DOWNLOAD_STEP 7")
         if expectedBytes > 0 {
             let size = try fileManager.attributesOfItem(atPath: partial.path)[.size] as? NSNumber
             guard size?.int64Value == expectedBytes else {
                 throw AniWowContentError.downloadFailed("Downloaded size does not match for \(destination.lastPathComponent).")
             }
         }
-        Self.trace("ANIWOW_DOWNLOAD_STEP 8")
         guard try sha256(partial) == expectedSha256.lowercased() else {
             throw AniWowContentError.verificationFailed(destination.lastPathComponent)
         }
-        Self.trace("ANIWOW_DOWNLOAD_STEP 9")
         if fileManager.fileExists(atPath: destination.path) {
             try fileManager.removeItem(at: destination)
         }
         try fileManager.moveItem(at: partial, to: destination)
-        Self.trace("ANIWOW_DOWNLOAD_STEP 10")
         progress(1, "Verified")
-    }
-
-    private static func trace(_ message: String) {
-        try? FileHandle.standardError.write(contentsOf: Data("\(message)\n".utf8))
     }
 
     private func extractZip(_ archive: URL, to destination: URL) throws {
@@ -485,13 +468,8 @@ final class AniWowContentService: @unchecked Sendable {
     }
 
     private func readProgressTail(_ url: URL) -> String? {
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? handle.close() }
-        guard let end = try? handle.seekToEnd() else { return nil }
-        let start = max(0, end - 4096)
-        try? handle.seek(toOffset: start)
-        let data = (try? handle.readToEnd()) ?? Data()
-        return String(decoding: data, as: UTF8.self)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return String(decoding: data.suffix(4096), as: UTF8.self)
     }
 
     private func findClientRoot(in root: URL) -> URL? {
