@@ -22,6 +22,7 @@ public sealed partial class MainViewModel
     public bool HasManagedPatches => _realmInfo?.Patches.Count > 0;
     public bool CanCheckForUpdates => !_isCheckingUpdates;
     public string UpdateStatus => _updateStatus;
+    public string AutomaticUpdateStatus => LauncherUpdateLog.LastMessage;
     public bool IsUpdateAvailable => _availableReleaseVersion.Length > 0;
     public string AvailableReleaseText => $"AniWoW Launcher {_availableReleaseVersion} is available";
 

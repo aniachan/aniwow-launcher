@@ -76,12 +76,15 @@ public sealed class LauncherUpdateService
         CancellationToken cancellationToken = default)
     {
         progress?.Report(new(0, "Checking for launcher updates..."));
+        LauncherUpdateLog.Write("Checking for updates", installedVersion);
         var release = await CheckAsync(installedVersion, cancellationToken);
         if (release is null)
         {
+            LauncherUpdateLog.Write("Launcher is up to date", installedVersion);
             progress?.Report(new(100, "Launcher is up to date."));
             return false;
         }
+        LauncherUpdateLog.Write("Update available", release.Version);
 
         var cacheRoot = Path.Combine(
             Path.GetTempPath(),
@@ -90,11 +93,13 @@ public sealed class LauncherUpdateService
         Directory.CreateDirectory(cacheRoot);
         var archivePath = Path.Combine(cacheRoot, release.FileName);
         await DownloadAsync(release.PackageUri, archivePath, progress, cancellationToken);
+        LauncherUpdateLog.Write("Update downloaded", release.Version);
 
         progress?.Report(new(91, "Verifying launcher update..."));
         var actualHash = await Sha256Async(archivePath, cancellationToken);
         if (!actualHash.Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The launcher update failed SHA-256 verification.");
+        LauncherUpdateLog.Write("Update hash verified", release.Version);
 
         var stagingRoot = Path.Combine(cacheRoot, "staged-" + Guid.NewGuid().ToString("N"));
         try
@@ -121,7 +126,7 @@ public sealed class LauncherUpdateService
             {
                 FileName = runnerExecutable,
                 WorkingDirectory = runnerRoot,
-                UseShellExecute = false,
+                UseShellExecute = OperatingSystem.IsWindows(),
                 CreateNoWindow = true
             };
             startInfo.ArgumentList.Add("--apply-update");
@@ -136,6 +141,7 @@ public sealed class LauncherUpdateService
 
             if (Process.Start(startInfo) is null)
                 throw new InvalidOperationException("The launcher updater could not start.");
+            LauncherUpdateLog.Write("Updater process started", release.Version);
             progress?.Report(new(100, $"Installing AniWoW Launcher {release.Version}..."));
             return true;
         }

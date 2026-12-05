@@ -25,10 +25,12 @@ public static class LauncherUpdater
         {
             await WaitForParentExitAsync(parentPid);
             ApplyStagedUpdate(installDir, stagedDir, launchFile, StartLauncher);
+            LauncherUpdateLog.Write("Launcher update applied", installDir);
             return 0;
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherUpdateLog.Write("Launcher updater failed", ex.Message);
             return 1;
         }
     }
@@ -57,12 +59,16 @@ public static class LauncherUpdater
             $".{Path.GetFileName(install)}.aniwow-backup-{DateTime.UtcNow:yyyyMMddHHmmss}");
         var failed = backup + "-failed";
 
-        Directory.Move(install, backup);
+        // Windows and Wine can briefly retain a handle after the parent process
+        // exits (antivirus, shell thumbnailers, or Proton). Retry the directory
+        // swap instead of silently leaving the old launcher in place.
+        Thread.Sleep(1000);
+        MoveDirectoryWithRetry(install, backup);
         try
         {
             try
             {
-                Directory.Move(staged, install);
+                MoveDirectoryWithRetry(staged, install);
             }
             catch (IOException)
             {
@@ -77,8 +83,8 @@ public static class LauncherUpdater
             try
             {
                 if (Directory.Exists(install))
-                    Directory.Move(install, failed);
-                Directory.Move(backup, install);
+                    MoveDirectoryWithRetry(install, failed);
+                MoveDirectoryWithRetry(backup, install);
                 startLauncher(install, launchFile);
             }
             catch
@@ -123,6 +129,27 @@ public static class LauncherUpdater
         {
             throw new TimeoutException("Timed out waiting for the old launcher to exit.");
         }
+    }
+
+    private static void MoveDirectoryWithRetry(string source, string destination)
+    {
+        Exception? lastError = null;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            try
+            {
+                Directory.Move(source, destination);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                lastError = ex;
+                Thread.Sleep(500);
+            }
+        }
+        throw new IOException(
+            $"Could not move '{source}' to '{destination}' after retries.",
+            lastError);
     }
 
     private static System.Collections.Generic.Dictionary<string, string> Parse(string[] args)

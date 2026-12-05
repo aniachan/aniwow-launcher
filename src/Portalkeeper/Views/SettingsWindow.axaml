@@ -161,6 +161,8 @@
                                    Foreground="#F3D586" FontWeight="Bold" />
                         <TextBlock Text="{Binding UpdateStatus}"
                                    Foreground="#C4D7DF" />
+                        <TextBlock Text="{Binding AutomaticUpdateStatus}"
+                                   FontSize="10" Foreground="#819CAA" />
                         <WrapPanel>
                             <Button Content="CHECK FOR UPDATES"
                                     Click="CheckForUpdates_Click"

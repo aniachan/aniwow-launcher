@@ -41,14 +41,15 @@ public partial class UpdateWindow : Window
             if (updateStarted)
             {
                 RemainingText.Text = "Applying update and restarting...";
-                await Task.Delay(350);
+                await Task.Delay(1000);
                 (Application.Current?.ApplicationLifetime as
                     IClassicDesktopStyleApplicationLifetime)?.Shutdown();
                 return;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherUpdateLog.Write("Automatic update failed", ex.Message);
             StatusText.Text = "Update check unavailable. Starting the current launcher...";
         }
 
