@@ -13,6 +13,8 @@ try
     await TestZipTraversalIsRejectedAsync(root);
     TestRealmArchiveMetadata();
     TestOneClickLoginArguments();
+    await TestLauncherUpdateManifestAsync();
+    TestLauncherDirectoryReplacement(root);
     Console.WriteLine("AniWowLauncher tests passed.");
     return 0;
 }
@@ -104,6 +106,50 @@ static void TestOneClickLoginArguments()
         startInfo.ArgumentList.SequenceEqual(
             new[] { "-login", "aniani", "-password", "synthetic-password" }),
         "One-click login did not produce the supported WoW arguments.");
+}
+
+static async Task TestLauncherUpdateManifestAsync()
+{
+    const string manifest = """
+        {
+          "name": "AniWoW Launcher",
+          "version": "2.2.0",
+          "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "launcherFile": "AniWoW-Launcher.zip"
+        }
+        """;
+    var updater = new LauncherUpdateService(new HttpClient(new FixedHandler(
+        System.Text.Encoding.UTF8.GetBytes(manifest))));
+    var release = await updater.CheckAsync("2.1.0");
+    Assert(release is not null, "Newer launcher manifest was not detected.");
+    var available = release!;
+    Assert(available.Version == "2.2.0", "Newer launcher manifest version was not parsed.");
+    Assert(available.PackageUri.AbsolutePath.EndsWith("/downloads/AniWoW-Launcher.zip", StringComparison.Ordinal),
+        "Launcher package URL was not resolved beside the manifest.");
+    Assert(await updater.CheckAsync("2.2.0") is null, "Current launcher was offered as an update.");
+}
+
+static void TestLauncherDirectoryReplacement(string root)
+{
+    var install = Path.Combine(root, "launcher-install");
+    var staged = Path.Combine(root, "launcher-staged");
+    Directory.CreateDirectory(install);
+    Directory.CreateDirectory(staged);
+    File.WriteAllText(Path.Combine(install, "AniWowLauncher"), "old");
+    File.WriteAllText(Path.Combine(staged, "AniWowLauncher"), "new");
+
+    string? launchedDirectory = null;
+    LauncherUpdater.ApplyStagedUpdate(
+        install,
+        staged,
+        "AniWowLauncher",
+        (directory, _) => launchedDirectory = directory);
+
+    Assert(File.ReadAllText(Path.Combine(install, "AniWowLauncher")) == "new",
+        "Staged launcher files were not installed.");
+    Assert(launchedDirectory == install, "Updated launcher was not started from the install directory.");
+    Assert(Directory.EnumerateDirectories(root, ".launcher-install.aniwow-backup-*").Any(),
+        "Previous launcher directory was not preserved for recovery.");
 }
 
 static byte[] CreateClientArchive()

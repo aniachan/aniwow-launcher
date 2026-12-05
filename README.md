@@ -9,6 +9,13 @@ The fixed-size launcher uses one main card and a guided three-stage flow:
 **Account**, **Client**, then **Play**. Progress, install actions and repair are
 shown in context rather than spread across separate dashboard cards.
 
+On every launch, it checks the public AniWoW manifest first. When a newer
+release is available, it downloads the release ZIP, verifies its SHA-256,
+starts a temporary updater, replaces the launcher directory after the current
+process exits, and restarts the updated launcher. A failed check falls through
+to the installed launcher, and the previous directory is retained beside it
+for recovery.
+
 ## Player flow
 
 1. Run `AniWowLauncher.exe`.

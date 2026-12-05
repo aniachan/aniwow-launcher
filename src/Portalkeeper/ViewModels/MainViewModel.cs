@@ -174,7 +174,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         LoadSavedCredentials();
         _ = RediscoverRealmConfigurationAsync();
         _ = RunRealmHealthLoopAsync();
-        _ = CheckForUpdatesAsync(manual: false);
     }
 
     public IReadOnlyList<AddonInfo> Addons =>
