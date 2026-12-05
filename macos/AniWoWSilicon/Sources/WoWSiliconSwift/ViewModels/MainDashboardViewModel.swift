@@ -820,6 +820,25 @@ final class MainDashboardViewModel: ObservableObject {
         return result
     }
 
+    var hasAniWowClient: Bool {
+        guard let client = versionManager.currentVersion?.gameDirectoryURL else {
+            return false
+        }
+        return FileManager.default.fileExists(atPath: client.appendingPathComponent("Wow.exe").path)
+    }
+
+    var aniWowClientPathText: String {
+        guard let path = versionManager.currentVersion?.gameDirectoryPath else {
+            return "No client selected yet"
+        }
+        return path
+    }
+
+    var aniWowAccountReady: Bool {
+        !aniWowUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !aniWowPassword.isEmpty
+    }
+
     func launchGame() {
         guard canLaunch, let currentVersion = versionManager.currentVersion else {
             patchFeedback = PatchFeedback(title: "Cannot Launch", message: "Ensure the game path is set and the game patch is applied.", isError: true)

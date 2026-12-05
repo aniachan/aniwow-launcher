@@ -43,28 +43,9 @@ struct MainDashboardView: View {
                 .padding(.top, 24)
                 .padding(.horizontal, 32)
 
-                MainContentView(
-                    gamePathLabel: viewModel.currentVersion?.isWorldOfWarcraft == false ? "Executable:" : "Game Path:",
-                    gamePatchLabel: viewModel.currentVersion?.isWorldOfWarcraft == false ? "D3D9 Patch:" : "Game Patch:",
-                    gameStatus: viewModel.gamePathStatus,
-                    gamePatchStatus: viewModel.gamePatchStatus,
-                    onSelectGamePath: viewModel.selectGamePath,
-                    onOpenGamePath: viewModel.openGameDirectory,
-                    canOpenGamePath: viewModel.canOpenGameDirectory,
-                    onClearGamePath: viewModel.clearGamePath,
-                    canClearGamePath: viewModel.canClearGamePath,
-                    isGamePatched: viewModel.isGamePatched,
-                    isGamePatchActionable: viewModel.isGamePatchActionable,
-                    isGameOperationInProgress: viewModel.isGameOperationInProgress,
-                    onPatchGame: viewModel.patchGame,
-                    onUnpatchGame: viewModel.unpatchGame,
-                    wantsLauncher: viewModel.currentVersionWantsLauncher,
-                    launcherPathStatus: viewModel.launcherPathStatus,
-                    onSelectLauncherPath: viewModel.selectLauncherPath,
-                    onOpenLauncherPath: viewModel.openLauncherDirectory,
-                    canOpenLauncherPath: viewModel.canOpenLauncherDirectory,
-                    onClearLauncherPath: viewModel.clearLauncherPath,
-                    canClearLauncherPath: viewModel.canClearLauncherPath
+                AniWowHomeView(
+                    viewModel: viewModel,
+                    onOpenSetup: { showAniWowSetup = true }
                 )
                 .padding(.horizontal, 32)
                 .padding(.vertical, 24)
@@ -242,6 +223,199 @@ struct MainDashboardView: View {
         )) {
             PatchingLoadingView()
                 .interactiveDismissDisabled(true)
+        }
+    }
+}
+
+struct AniWowHomeView: View {
+    @ObservedObject var viewModel: MainDashboardViewModel
+    let onOpenSetup: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 18) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(viewModel.hasAniWowClient ? "YOUR ADVENTURE IS READY TO SET UP" : "INSTALL ANIWOW")
+                        .font(.system(size: 25, weight: .bold, design: .serif))
+                        .foregroundStyle(Color(red: 0.96, green: 0.83, blue: 0.48))
+                    Text(startHereText)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                if !viewModel.hasAniWowClient {
+                    Button("DOWNLOAD FULL CLIENT") {
+                        viewModel.downloadAniWowClient()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(viewModel.isAniWowBusy)
+                } else {
+                    Button("SIGN IN & CHOOSE EXTRAS", action: onOpenSetup)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                }
+            }
+            .padding(18)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+
+            HStack(alignment: .top, spacing: 14) {
+                AniWowStepCard(
+                    number: "1",
+                    title: "GAME CLIENT",
+                    detail: viewModel.aniWowClientPathText
+                ) {
+                    if viewModel.hasAniWowClient {
+                        HStack {
+                            Button("Change…", action: viewModel.selectGamePath)
+                            Button("Finder", action: viewModel.openGameDirectory)
+                                .disabled(!viewModel.canOpenGameDirectory)
+                        }
+                    } else {
+                        VStack(spacing: 8) {
+                            Button("Download Client…", action: viewModel.downloadAniWowClient)
+                                .buttonStyle(.borderedProminent)
+                            Button("Use Existing Client…", action: viewModel.selectGamePath)
+                                .buttonStyle(.bordered)
+                        }
+                    }
+                }
+
+                AniWowStepCard(
+                    number: "2",
+                    title: "ACCOUNT & EXTRAS",
+                    detail: viewModel.aniWowAccountReady
+                        ? "Account ready · choose Project Reforged and addons"
+                        : "Enter your AniWoW account and choose optional content"
+                ) {
+                    Button("Open AniWoW Setup", action: onOpenSetup)
+                        .buttonStyle(.borderedProminent)
+                }
+
+                AniWowStepCard(
+                    number: "3",
+                    title: "MAC COMPATIBILITY",
+                    detail: viewModel.gamePatchStatus.text
+                ) {
+                    VStack(spacing: 8) {
+                        Button(viewModel.isGamePatched ? "Patch Applied" : "Apply Mac Patch") {
+                            viewModel.patchGame()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(
+                            !viewModel.isGamePatchActionable
+                                || viewModel.isGamePatched
+                                || viewModel.isGameOperationInProgress
+                        )
+                        if viewModel.isGamePatched {
+                            Button("Unpatch", action: viewModel.unpatchGame)
+                                .buttonStyle(.borderless)
+                                .font(.caption)
+                        }
+                    }
+                }
+            }
+
+            if viewModel.isAniWowBusy || viewModel.aniWowProgress > 0 {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(viewModel.aniWowStatus)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(Int(viewModel.aniWowProgress))%")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                    }
+                    ProgressView(value: viewModel.aniWowProgress, total: 100)
+                }
+                .padding(12)
+                .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 10) {
+                Image(systemName: viewModel.canLaunch ? "checkmark.circle.fill" : "info.circle.fill")
+                    .foregroundStyle(viewModel.canLaunch ? Color.green : Color.cyan)
+                Text(nextStepText)
+                    .font(.callout.weight(.medium))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var startHereText: String {
+        if !viewModel.hasAniWowClient {
+            return "Start here. The launcher downloads the verified 17.7 GB client, extracts it and selects the correct folder for you."
+        }
+        if !viewModel.aniWowAccountReady {
+            return "The client is installed. Open AniWoW Setup to enter your account and choose Project Reforged and addons."
+        }
+        if !viewModel.isGamePatched {
+            return "Account and content are ready. Apply the one-time Mac compatibility patch before pressing Play."
+        }
+        return "Everything is configured. Use the Play button below to launch World of Warcraft."
+    }
+
+    private var nextStepText: String {
+        if !viewModel.hasAniWowClient {
+            return "Next step: download the full AniWoW game client."
+        }
+        if !viewModel.aniWowAccountReady || !viewModel.isGamePatched {
+            return "Next step: open AniWoW Setup, then apply the Mac patch."
+        }
+        return "Ready for adventure. Press Play below."
+    }
+}
+
+private struct AniWowStepCard<Actions: View>: View {
+    let number: String
+    let title: String
+    let detail: String
+    let actions: Actions
+
+    init(
+        number: String,
+        title: String,
+        detail: String,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.number = number
+        self.title = title
+        self.detail = detail
+        self.actions = actions()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 9) {
+                Text(number)
+                    .font(.caption.bold())
+                    .foregroundStyle(.black)
+                    .frame(width: 24, height: 24)
+                    .background(Color.cyan, in: Circle())
+                Text(title)
+                    .font(.caption.bold())
+                    .foregroundStyle(.cyan)
+            }
+            Text(detail)
+                .font(.callout)
+                .foregroundStyle(.primary)
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .topLeading)
+            actions
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 175, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: 14)
+                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.62))
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(Color.cyan.opacity(0.22))
         }
     }
 }
