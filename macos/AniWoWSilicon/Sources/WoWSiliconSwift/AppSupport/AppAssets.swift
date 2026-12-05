@@ -3,8 +3,6 @@ import Foundation
 
 let windowWidth: CGFloat = 960
 let windowHeight: CGFloat = 660
-let minimumWindowWidth: CGFloat = 820
-let minimumWindowHeight: CGFloat = 580
 let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.7.0"
 
 private let resourceBundle: Bundle? = {

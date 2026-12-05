@@ -5,13 +5,8 @@ import XCTest
 
 @MainActor
 final class AniWowLayoutSnapshotTests: XCTestCase {
-    func testMainDashboardRendersAtDefaultAndMinimumSizes() throws {
+    func testMainDashboardRendersAtFixedSize() throws {
         try render(width: windowWidth, height: windowHeight, name: "aniwow-main-default")
-        try render(
-            width: minimumWindowWidth,
-            height: minimumWindowHeight,
-            name: "aniwow-main-minimum"
-        )
     }
 
     func testMainDashboardInsideRealMacWindow() throws {
@@ -26,21 +21,21 @@ final class AniWowLayoutSnapshotTests: XCTestCase {
         let hostingView = NSHostingView(rootView: root)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: windowWidth, height: windowHeight),
-            styleMask: [.titled, .closable, .resizable],
+            styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
         )
         window.contentView = hostingView
         window.setContentSize(NSSize(width: windowWidth, height: windowHeight))
-        window.contentMinSize = NSSize(width: minimumWindowWidth, height: minimumWindowHeight)
         window.orderFrontRegardless()
         hostingView.layoutSubtreeIfNeeded()
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
 
-        XCTAssertEqual(window.contentLayoutRect.width, windowWidth, accuracy: 1)
-        XCTAssertEqual(window.contentLayoutRect.height, windowHeight, accuracy: 1)
-        XCTAssertLessThanOrEqual(hostingView.fittingSize.width, windowWidth + 1)
-        XCTAssertLessThanOrEqual(hostingView.fittingSize.height, windowHeight + 1)
+        XCTAssertEqual(hostingView.bounds.width, windowWidth, accuracy: 1)
+        XCTAssertEqual(hostingView.bounds.height, windowHeight, accuracy: 1)
+        XCTAssertFalse(window.styleMask.contains(.resizable))
+        XCTAssertLessThanOrEqual(window.frame.width, NSScreen.main?.visibleFrame.width ?? .infinity)
+        XCTAssertLessThanOrEqual(window.frame.height, NSScreen.main?.visibleFrame.height ?? .infinity)
 
         let bounds = hostingView.bounds
         let bitmap = try XCTUnwrap(hostingView.bitmapImageRepForCachingDisplay(in: bounds))

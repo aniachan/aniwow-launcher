@@ -40,15 +40,15 @@ struct MainDashboardView: View {
                     isForceQuittingWine: viewModel.isForceQuittingWine,
                     onForceQuitWine: viewModel.forceQuitWine
                 )
-                .padding(.top, 24)
-                .padding(.horizontal, 32)
+                .padding(.top, 14)
+                .padding(.horizontal, 24)
 
                 AniWowHomeView(
                     viewModel: viewModel,
                     onOpenSetup: { showAniWowSetup = true }
                 )
-                .padding(.horizontal, 32)
-                .padding(.vertical, 24)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
                 .frame(minHeight: 0, maxHeight: .infinity)
 
                 BottomBarView(
@@ -76,8 +76,8 @@ struct MainDashboardView: View {
                         || viewModel.isCheckingWineProcesses
                         || wineMigration.isMigrationInProgress
                 )
-                .padding(.horizontal, 32)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 14)
             }
 
         }
@@ -257,7 +257,7 @@ struct AniWowHomeView: View {
                         .controlSize(.large)
                 }
             }
-            .padding(.bottom, 16)
+            .padding(.bottom, 10)
 
             Divider()
 
@@ -281,7 +281,7 @@ struct AniWowHomeView: View {
                         }
                     }
                 }
-            .padding(.vertical, 14)
+            .padding(.vertical, 9)
 
             Divider()
 
@@ -295,7 +295,7 @@ struct AniWowHomeView: View {
                     Button("Open AniWoW Setup", action: onOpenSetup)
                         .buttonStyle(.borderedProminent)
                 }
-            .padding(.vertical, 14)
+            .padding(.vertical, 9)
 
             Divider()
 
@@ -321,7 +321,7 @@ struct AniWowHomeView: View {
                         }
                     }
                 }
-            .padding(.vertical, 14)
+            .padding(.vertical, 9)
 
             if viewModel.isAniWowBusy || viewModel.aniWowProgress > 0 {
                 Divider()
@@ -336,7 +336,7 @@ struct AniWowHomeView: View {
                     }
                     ProgressView(value: viewModel.aniWowProgress, total: 100)
                 }
-                .padding(.vertical, 12)
+                .padding(.vertical, 8)
             }
 
             Spacer(minLength: 0)
@@ -348,9 +348,9 @@ struct AniWowHomeView: View {
                 Text(nextStepText)
                     .font(.callout.weight(.medium))
             }
-            .padding(.top, 14)
+            .padding(.top, 9)
         }
-        .padding(22)
+        .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: 18)
@@ -492,7 +492,7 @@ struct HeaderView: View {
     @State private var showForceQuitConfirm = false
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
             LogoView(currentVersionID: currentVersionID)
 
             AppVersionBadge(version: appVersion)
@@ -715,12 +715,12 @@ struct LogoView: View {
                 Image(nsImage: logo)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(width: 80, height: 80)
+                    .frame(width: 62, height: 62)
             } else {
                 Image(systemName: "tortoise.fill")
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(width: 80, height: 80)
+                    .frame(width: 62, height: 62)
                     .foregroundStyle(Color.accentColor)
             }
         }
@@ -881,7 +881,7 @@ private struct AppVersionBadge: View {
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Color.accentColor)
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, 4)
             .background(Color(nsColor: .controlBackgroundColor).opacity(0.8), in: .capsule)
     }
 }

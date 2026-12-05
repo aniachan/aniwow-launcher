@@ -78,7 +78,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: aniwow-macos-layout-${{ github.run_id }}
-          path: macos/AniWoWSilicon/artifacts/aniwow-main-*.png
+          path: |
+            macos/AniWoWSilicon/artifacts/aniwow-main-*.png
+            macos/AniWoWSilicon/artifacts/aniwow-real-window.png
           if-no-files-found: error
 
       - name: Build signed AniWoW Mac appcast
