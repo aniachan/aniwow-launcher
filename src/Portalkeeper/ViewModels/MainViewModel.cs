@@ -109,6 +109,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private string _loginUsername = string.Empty;
     private string _loginPassword = string.Empty;
     private bool _rememberLogin = true;
+    private bool _loginAccepted;
+    private bool _repairRequested;
 
     private AddonManifest? _addonManifest;
 
@@ -475,6 +477,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged(nameof(ShowClientDownload));
             OnPropertyChanged(nameof(CanDownloadClient));
             OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
+            NotifyWorkflowChanged();
         }
     }
 
@@ -493,7 +496,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         !string.IsNullOrWhiteSpace(_realmInfo?.ClientArchiveUrl);
 
     public bool ShowClientDownload =>
-        ClientDownloadAvailable && !ClientValid;
+        ClientDownloadAvailable && (!ClientValid || RepairRequested);
 
     public bool IsDownloadingClient
     {
@@ -506,12 +509,13 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(CanDownloadClient));
             OnPropertyChanged(nameof(CanEnterRealm));
+            OnPropertyChanged(nameof(CanRepairClient));
         }
     }
 
     public bool CanDownloadClient =>
         ClientDownloadAvailable &&
-        !ClientValid &&
+        (!ClientValid || RepairRequested) &&
         !IsDownloadingClient &&
         !IsLaunching &&
         !IsGameRunning;
@@ -525,8 +529,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                 return;
             _clientDownloadPercent = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ClientDownloadPercentText));
         }
     }
+
+    public string ClientDownloadPercentText => $"{ClientDownloadPercent:0}%";
 
     public string ClientDownloadStatus
     {
@@ -594,6 +601,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             _loginUsername = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CredentialsReady));
+            OnPropertyChanged(nameof(CanAcceptLogin));
             OnPropertyChanged(nameof(CanEnterRealm));
         }
     }
@@ -608,6 +616,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             _loginPassword = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CredentialsReady));
+            OnPropertyChanged(nameof(CanAcceptLogin));
             OnPropertyChanged(nameof(CanEnterRealm));
         }
     }
@@ -615,6 +624,69 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     public bool CredentialsReady =>
         !string.IsNullOrWhiteSpace(LoginUsername) &&
         !string.IsNullOrEmpty(LoginPassword);
+
+    public bool LoginAccepted => _loginAccepted;
+    public bool IsRepairRequested => _repairRequested;
+    public bool IsLoginStep => !LoginAccepted;
+    public bool IsLoginComplete => LoginAccepted;
+    public bool IsClientStep => LoginAccepted && (!ClientValid || RepairRequested);
+    public bool IsClientComplete => LoginAccepted && ClientValid && !RepairRequested;
+    public bool IsPlayStep => LoginAccepted && ClientValid && !RepairRequested;
+    public bool CanAcceptLogin =>
+        RealmConfigured &&
+        CredentialsReady &&
+        !IsGameRunning &&
+        !IsLaunching;
+    public bool CanRepairClient =>
+        LoginAccepted &&
+        ClientValid &&
+        !IsDownloadingClient &&
+        !IsGameRunning &&
+        !IsLaunching;
+    public bool CanCancelRepair => RepairRequested && ClientValid;
+    private bool RepairRequested => _repairRequested;
+    public string AccountStepDetail => LoginAccepted ? "Ready" : "Username + password";
+    public string ClientStepDetail => RepairRequested
+        ? "Repair / reinstall"
+        : ClientValid ? "Installed" : "Download or locate";
+    public string PlayStepDetail => IsPlayStep ? "Ready to play" : "Waiting";
+
+    public void AcceptLogin()
+    {
+        if (!CanAcceptLogin)
+            return;
+
+        SaveRememberedCredentials();
+        _loginAccepted = true;
+        NotifyWorkflowChanged();
+        UpdateLaunchReadinessStatus();
+    }
+
+    public void ChangeLogin()
+    {
+        _loginAccepted = false;
+        _repairRequested = false;
+        NotifyWorkflowChanged();
+        UpdateLaunchReadinessStatus();
+    }
+
+    public void RequestClientRepair()
+    {
+        if (!CanRepairClient)
+            return;
+
+        _repairRequested = true;
+        ClientDownloadStatus = "Choose a verified download or select an existing AniWoW client.";
+        NotifyWorkflowChanged();
+        UpdateLaunchReadinessStatus();
+    }
+
+    public void KeepCurrentClient()
+    {
+        _repairRequested = false;
+        NotifyWorkflowChanged();
+        UpdateLaunchReadinessStatus();
+    }
 
     public bool RememberLogin
     {
@@ -673,6 +745,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
             OnPropertyChanged(nameof(EnterRealmButtonText));
+            OnPropertyChanged(nameof(CanAcceptLogin));
+            OnPropertyChanged(nameof(CanRepairClient));
         }
     }
 
@@ -701,6 +775,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
             OnPropertyChanged(nameof(EnterRealmButtonText));
+            OnPropertyChanged(nameof(CanAcceptLogin));
+            OnPropertyChanged(nameof(CanRepairClient));
         }
     }
 
@@ -709,13 +785,14 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             ? "LAUNCHING..."
             : IsGameRunning
                 ? "WORLD OF WARCRAFT RUNNING"
-                : "ENTER REALM";
+                : "PLAY ANIWOW";
 
     public bool CanEnterRealm =>
         !_isRefreshingConfiguration &&
         !_isManagingComponents &&
         ClientValid &&
         RealmConfigured &&
+        LoginAccepted &&
         CredentialsReady &&
         (IsIsolatedRealm || (AddonsReady && PatchesReady)) &&
         !IsCheckingAddons &&
@@ -842,7 +919,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         var client =
             _clientService.ValidateClient(directoryPath, _realmInfo?.Client);
 
+        if (client.IsSupportedClient)
+            _repairRequested = false;
+
         ApplyClientInfo(client);
+        NotifyWorkflowChanged();
 
         if (!client.IsSupportedClient)
             return;
@@ -1047,7 +1128,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ClientDownloadAvailable));
         OnPropertyChanged(nameof(ShowClientDownload));
         OnPropertyChanged(nameof(CanDownloadClient));
+        OnPropertyChanged(nameof(CanAcceptLogin));
         OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
+        NotifyWorkflowChanged();
         UpdateLaunchReadinessStatus();
     }
 
@@ -1268,17 +1351,23 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             return;
         }
 
+        if (!LoginAccepted)
+        {
+            LaunchStatus = "Sign in with your AniWoW account to continue.";
+            return;
+        }
+
+        if (RepairRequested)
+        {
+            LaunchStatus = "Download a clean client or keep the current installation.";
+            return;
+        }
+
         if (!ClientValid)
         {
             LaunchStatus = ClientDownloadAvailable
                 ? "Download or locate a supported World of Warcraft 3.3.5a client."
                 : "Locate a supported World of Warcraft 3.3.5a client.";
-            return;
-        }
-
-        if (!CredentialsReady)
-        {
-            LaunchStatus = "Enter your AniWoW account username and game password to enable one-click login.";
             return;
         }
 
@@ -1290,7 +1379,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
         if (IsIsolatedRealm)
         {
-            LaunchStatus = "ENTER REALM prepares and validates a realm-specific client without modifying your original installation.";
+            LaunchStatus = "PLAY ANIWOW prepares and validates a realm-specific client without modifying your original installation.";
             return;
         }
 
@@ -1311,7 +1400,27 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             LaunchStatus = "Required patches need attention: " + string.Join(", ", Patches.Where(p => p.Definition.Requirement == ComponentRequirement.Required && !p.IsValid).Select(p => p.Definition.Name + " (" + p.Status + ")"));
             return;
         }
-        LaunchStatus = "Ready to enter realm.";
+        LaunchStatus = "Ready to play.";
+    }
+
+    private void NotifyWorkflowChanged()
+    {
+        OnPropertyChanged(nameof(LoginAccepted));
+        OnPropertyChanged(nameof(IsRepairRequested));
+        OnPropertyChanged(nameof(IsLoginStep));
+        OnPropertyChanged(nameof(IsLoginComplete));
+        OnPropertyChanged(nameof(IsClientStep));
+        OnPropertyChanged(nameof(IsClientComplete));
+        OnPropertyChanged(nameof(IsPlayStep));
+        OnPropertyChanged(nameof(CanAcceptLogin));
+        OnPropertyChanged(nameof(CanRepairClient));
+        OnPropertyChanged(nameof(CanCancelRepair));
+        OnPropertyChanged(nameof(AccountStepDetail));
+        OnPropertyChanged(nameof(ClientStepDetail));
+        OnPropertyChanged(nameof(PlayStepDetail));
+        OnPropertyChanged(nameof(ShowClientDownload));
+        OnPropertyChanged(nameof(CanDownloadClient));
+        OnPropertyChanged(nameof(CanEnterRealm));
     }
 
     // ---------------------------------------------------------

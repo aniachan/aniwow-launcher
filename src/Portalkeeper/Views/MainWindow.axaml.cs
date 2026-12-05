@@ -59,6 +59,30 @@ public partial class MainWindow : Window
             await viewModel.DownloadClientAsync(folder.Path.LocalPath);
     }
 
+    private void AcceptLogin_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+            viewModel.AcceptLogin();
+    }
+
+    private void ChangeLogin_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+            viewModel.ChangeLogin();
+    }
+
+    private void RepairClient_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+            viewModel.RequestClientRepair();
+    }
+
+    private void KeepCurrentClient_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+            viewModel.KeepCurrentClient();
+    }
+
     private void CreateAccount_Click(object? sender, RoutedEventArgs e) =>
         OpenRealmUrl("/register");
 

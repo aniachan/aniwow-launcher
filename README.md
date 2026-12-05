@@ -1,9 +1,13 @@
 # AniWoW Launcher
 
-A warm-pink Windows-first desktop launcher for the AniWoW Wrath of the Lich
-King 3.3.5a realm. It is adapted from the MIT-licensed Portalkeeper project and
-keeps its client validation, realm configuration, addon management and
-hash-checked patch installation.
+A Battle.net-inspired navy, steel, cyan and gold Windows-first desktop launcher
+for the AniWoW Wrath of the Lich King 3.3.5a realm. It is adapted from the
+MIT-licensed Portalkeeper project and keeps its client validation, realm
+configuration, addon management and hash-checked patch installation.
+
+The fixed-size launcher uses one main card and a guided three-stage flow:
+**Account**, **Client**, then **Play**. Progress, install actions and repair are
+shown in context rather than spread across separate dashboard cards.
 
 ## Player flow
 
@@ -12,7 +16,7 @@ hash-checked patch installation.
 3. The launcher resumes the archive download, verifies its configured SHA-256,
    extracts it safely and validates build 12340.
 4. Enter the same account username and game password created on the website.
-5. Select **Enter Realm**. The launcher prepares the realm configuration,
+5. Select **Play AniWoW**. The launcher prepares the realm configuration,
    installs required managed patches/addons and signs in to World of Warcraft.
 
 The 17.7 GB archive is kept resumable as a `.part` file. A verified archive is
