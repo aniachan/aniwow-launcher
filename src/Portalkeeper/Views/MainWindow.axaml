@@ -5,14 +5,16 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:Portalkeeper.ViewModels"
     mc:Ignorable="d"
-    d:DesignWidth="1120"
-    d:DesignHeight="720"
+    d:DesignWidth="980"
+    d:DesignHeight="640"
     x:Class="Portalkeeper.Views.MainWindow"
     x:DataType="vm:MainViewModel"
     Title="AniWoW Launcher"
-    Width="1120"
-    Height="720"
-    CanResize="False"
+    Width="980"
+    Height="640"
+    MinWidth="900"
+    MinHeight="600"
+    CanResize="True"
     Background="#061019"
     WindowStartupLocation="CenterScreen">
 
@@ -176,9 +178,9 @@
             </Border>
 
             <!-- Single workflow panel -->
-            <Border Grid.Column="1" Width="720" Height="510"
-                    HorizontalAlignment="Left" VerticalAlignment="Center"
-                    Margin="24,0,0,0"
+            <Border Grid.Column="1" MaxWidth="720" MaxHeight="510"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Margin="24,0,70,0"
                     Background="#E80A1B27"
                     BorderBrush="#4E7990" BorderThickness="1"
                     CornerRadius="8" Padding="24,18">
