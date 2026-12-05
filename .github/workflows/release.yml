@@ -9,7 +9,7 @@ on:
       version:
         description: "Mac launcher version for validation builds (for example 2.7.0)"
         required: true
-        default: "2.7.0"
+        default: "2.7.1"
         type: string
 
 permissions:
@@ -98,5 +98,5 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           gh release upload "${GITHUB_REF_NAME}" \
             ".build/release-archives/AniWowLauncher-${version}.dmg" \
-            ".build/appcast/appcast.xml" \
+            ".build/appcast/macos-appcast.xml" \
             --clobber --repo "${GITHUB_REPOSITORY}"
