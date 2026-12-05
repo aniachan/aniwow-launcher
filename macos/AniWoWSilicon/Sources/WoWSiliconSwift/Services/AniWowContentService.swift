@@ -382,8 +382,14 @@ final class AniWowContentService: @unchecked Sendable {
             "--continue-at", "-", "--progress-bar", "--stderr", progressFile.path,
             "--output", partial.path, url
         ]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
+        // Process must own independent handles. Reusing FileHandle.nullDevice for
+        // stdout and stderr can trap in Foundation while launching curl.
+        process.standardOutput = try FileHandle(
+            forWritingTo: URL(fileURLWithPath: "/dev/null")
+        )
+        process.standardError = try FileHandle(
+            forWritingTo: URL(fileURLWithPath: "/dev/null")
+        )
         try process.run()
 
         while process.isRunning {
