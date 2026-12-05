@@ -24,6 +24,7 @@ struct WoWSiliconSwiftApp: App {
                     configureApplication()
                 }
         }
+        .defaultSize(width: windowWidth, height: windowHeight)
         .windowResizability(.contentSize)
         .windowToolbarStyle(.unifiedCompact)
         .windowStyle(.hiddenTitleBar)

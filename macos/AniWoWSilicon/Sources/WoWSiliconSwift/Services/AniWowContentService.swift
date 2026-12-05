@@ -92,6 +92,16 @@ final class AniWowContentService: @unchecked Sendable {
 
     private let fileManager = FileManager.default
 
+    static var managedClientParentURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications", isDirectory: true)
+            .appendingPathComponent("AniWoW", isDirectory: true)
+    }
+
+    static var managedClientURL: URL {
+        managedClientParentURL.appendingPathComponent("Client", isDirectory: true)
+    }
+
     func loadManifest() throws -> Data {
         guard let url = Bundle.module.url(
             forResource: "aniwow.macos",
@@ -109,7 +119,7 @@ final class AniWowContentService: @unchecked Sendable {
     ) async throws -> URL {
         try fileManager.createDirectory(at: parentDirectory, withIntermediateDirectories: true)
         let manifest = try decodeManifest()
-        let existing = parentDirectory.appendingPathComponent("AniWoW", isDirectory: true)
+        let existing = parentDirectory.appendingPathComponent("Client", isDirectory: true)
         if fileManager.fileExists(atPath: existing.appendingPathComponent("Wow.exe").path) {
             progress(.init(percent: 100, status: "AniWoW client already installed."))
             return existing

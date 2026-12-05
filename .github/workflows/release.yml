@@ -9,7 +9,7 @@ on:
       version:
         description: "Mac launcher version for validation builds (for example 2.7.0)"
         required: true
-        default: "2.7.3"
+        default: "2.7.4"
         type: string
 
 permissions:
@@ -70,7 +70,7 @@ jobs:
       - name: Test AniWoW Mac launcher
         working-directory: macos/AniWoWSilicon
         env:
-          ANIWOW_UI_SNAPSHOT: ${{ github.workspace }}/macos/AniWoWSilicon/artifacts/aniwow-main-1020x680.png
+          ANIWOW_UI_SNAPSHOT: ${{ github.workspace }}/macos/AniWoWSilicon/artifacts/aniwow-main-1120x700.png
         run: swift test
 
       - name: Upload macOS layout snapshot
@@ -78,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: aniwow-macos-layout-${{ github.run_id }}
-          path: macos/AniWoWSilicon/artifacts/aniwow-main-1020x680.png
+          path: macos/AniWoWSilicon/artifacts/aniwow-main-1120x700.png
           if-no-files-found: error
 
       - name: Build signed AniWoW Mac appcast

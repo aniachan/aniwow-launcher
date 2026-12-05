@@ -716,23 +716,13 @@ final class MainDashboardViewModel: ObservableObject {
 
     func downloadAniWowClient() {
         guard !isAniWowBusy else { return }
-        let panel = NSOpenPanel()
-        panel.title = "Choose where the AniWoW client should be installed"
-        panel.prompt = "Choose Folder"
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.level = .modalPanel
-        guard panel.runModal() == .OK, let destination = panel.url else { return }
-
         isAniWowBusy = true
         aniWowProgress = 0
-        aniWowStatus = "Starting the resumable AniWoW client download..."
+        aniWowStatus = "Installing the client in ~/Applications/AniWoW/Client..."
         Task {
             do {
                 let client = try await aniWowContentService.downloadClient(
-                    into: destination,
+                    into: AniWowContentService.managedClientParentURL,
                     progress: { [weak self] update in
                         DispatchQueue.main.async {
                             self?.aniWowProgress = update.percent

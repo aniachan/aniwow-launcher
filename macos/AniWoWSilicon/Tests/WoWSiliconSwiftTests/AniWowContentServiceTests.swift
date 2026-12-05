@@ -24,4 +24,9 @@ final class AniWowContentServiceTests: XCTestCase {
         XCTAssertEqual(manager.orderedVersions().first?.id, "aniwow")
         XCTAssertFalse(manager.orderedVersions().contains { $0.id == "vanillasilicon" })
     }
+
+    func testClientUsesManagedApplicationDirectory() {
+        XCTAssertEqual(AniWowContentService.managedClientURL.lastPathComponent, "Client")
+        XCTAssertEqual(AniWowContentService.managedClientURL.deletingLastPathComponent().lastPathComponent, "AniWoW")
+    }
 }

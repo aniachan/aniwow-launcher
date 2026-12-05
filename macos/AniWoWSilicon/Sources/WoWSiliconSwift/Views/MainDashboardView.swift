@@ -364,7 +364,7 @@ struct AniWowHomeView: View {
 
     private var startHereText: String {
         if !viewModel.hasAniWowClient {
-            return "Start here. The launcher downloads the verified 17.7 GB client, extracts it and selects the correct folder for you."
+            return "Start here. The launcher downloads the verified 17.7 GB client to ~/Applications/AniWoW/Client and selects it automatically."
         }
         if !viewModel.aniWowAccountReady {
             return "The client is installed. Open AniWoW Setup to enter your account and choose Project Reforged and addons."

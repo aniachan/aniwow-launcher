@@ -1,8 +1,8 @@
 import AppKit
 import Foundation
 
-let windowWidth: CGFloat = 1020
-let windowHeight: CGFloat = 680
+let windowWidth: CGFloat = 1120
+let windowHeight: CGFloat = 700
 let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.7.0"
 
 private let resourceBundle: Bundle? = {

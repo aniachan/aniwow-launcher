@@ -11,23 +11,23 @@ final class AniWowLayoutSnapshotTests: XCTestCase {
             viewModel: viewModel,
             wineMigration: viewModel.wineMigration
         )
-        .frame(width: 1020, height: 680)
+        .frame(width: 1120, height: 700)
         .environment(\.colorScheme, .dark)
 
         let renderer = ImageRenderer(content: content)
-        renderer.proposedSize = ProposedViewSize(width: 1020, height: 680)
+        renderer.proposedSize = ProposedViewSize(width: 1120, height: 700)
         renderer.scale = 1
 
         let image = try XCTUnwrap(renderer.cgImage)
-        XCTAssertEqual(image.width, 1020)
-        XCTAssertEqual(image.height, 680)
+        XCTAssertEqual(image.width, 1120)
+        XCTAssertEqual(image.height, 700)
 
         let representation = NSBitmapImageRep(cgImage: image)
         let data = try XCTUnwrap(representation.representation(using: .png, properties: [:]))
         let output = URL(fileURLWithPath:
             ProcessInfo.processInfo.environment["ANIWOW_UI_SNAPSHOT"]
                 ?? FileManager.default.temporaryDirectory
-                    .appendingPathComponent("aniwow-ui-1020x680.png").path
+                    .appendingPathComponent("aniwow-ui-1120x700.png").path
         )
         try FileManager.default.createDirectory(
             at: output.deletingLastPathComponent(),
