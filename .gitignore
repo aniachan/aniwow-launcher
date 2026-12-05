@@ -4,6 +4,7 @@ eitrigg.conf
 
 # Keep the public example configuration
 !config/example.realm.conf
+!config/aniwow.realm.conf
 
 # Local Portalkeeper configuration
 portalkeeper.local.conf
