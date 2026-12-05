@@ -232,7 +232,7 @@ struct AniWowHomeView: View {
     let onOpenSetup: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 18) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(viewModel.hasAniWowClient ? "YOUR ADVENTURE IS READY TO SET UP" : "INSTALL ANIWOW")
@@ -257,11 +257,11 @@ struct AniWowHomeView: View {
                         .controlSize(.large)
                 }
             }
-            .padding(18)
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .padding(.bottom, 16)
 
-            HStack(alignment: .top, spacing: 14) {
-                AniWowStepCard(
+            Divider()
+
+            AniWowStepRow(
                     number: "1",
                     title: "GAME CLIENT",
                     detail: viewModel.aniWowClientPathText
@@ -281,8 +281,11 @@ struct AniWowHomeView: View {
                         }
                     }
                 }
+            .padding(.vertical, 14)
 
-                AniWowStepCard(
+            Divider()
+
+            AniWowStepRow(
                     number: "2",
                     title: "ACCOUNT & EXTRAS",
                     detail: viewModel.aniWowAccountReady
@@ -292,8 +295,11 @@ struct AniWowHomeView: View {
                     Button("Open AniWoW Setup", action: onOpenSetup)
                         .buttonStyle(.borderedProminent)
                 }
+            .padding(.vertical, 14)
 
-                AniWowStepCard(
+            Divider()
+
+            AniWowStepRow(
                     number: "3",
                     title: "MAC COMPATIBILITY",
                     detail: viewModel.gamePatchStatus.text
@@ -315,9 +321,10 @@ struct AniWowHomeView: View {
                         }
                     }
                 }
-            }
+            .padding(.vertical, 14)
 
             if viewModel.isAniWowBusy || viewModel.aniWowProgress > 0 {
+                Divider()
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(viewModel.aniWowStatus)
@@ -329,20 +336,30 @@ struct AniWowHomeView: View {
                     }
                     ProgressView(value: viewModel.aniWowProgress, total: 100)
                 }
-                .padding(12)
-                .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 10))
+                .padding(.vertical, 12)
             }
 
             Spacer(minLength: 0)
 
+            Divider()
             HStack(spacing: 10) {
                 Image(systemName: viewModel.canLaunch ? "checkmark.circle.fill" : "info.circle.fill")
                     .foregroundStyle(viewModel.canLaunch ? Color.green : Color.cyan)
                 Text(nextStepText)
                     .font(.callout.weight(.medium))
             }
+            .padding(.top, 14)
         }
+        .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: 18)
+                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.72))
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(Color.cyan.opacity(0.26))
+        }
     }
 
     private var startHereText: String {
@@ -369,7 +386,7 @@ struct AniWowHomeView: View {
     }
 }
 
-private struct AniWowStepCard<Actions: View>: View {
+private struct AniWowStepRow<Actions: View>: View {
     let number: String
     let title: String
     let detail: String
@@ -388,34 +405,27 @@ private struct AniWowStepCard<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 9) {
+        HStack(alignment: .center, spacing: 14) {
+            HStack(alignment: .top, spacing: 10) {
                 Text(number)
                     .font(.caption.bold())
                     .foregroundStyle(.black)
                     .frame(width: 24, height: 24)
                     .background(Color.cyan, in: Circle())
-                Text(title)
-                    .font(.caption.bold())
-                    .foregroundStyle(.cyan)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.caption.bold())
+                        .foregroundStyle(.cyan)
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.primary)
+                        .lineLimit(3)
+                }
             }
-            Text(detail)
-                .font(.callout)
-                .foregroundStyle(.primary)
-                .lineLimit(3)
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Spacer(minLength: 12)
             actions
-            Spacer(minLength: 0)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 175, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.62))
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(Color.cyan.opacity(0.22))
         }
     }
 }
