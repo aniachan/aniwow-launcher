@@ -9,7 +9,7 @@ on:
       version:
         description: "Mac launcher version for validation builds (for example 2.7.0)"
         required: true
-        default: "2.7.4"
+        default: "2.7.5"
         type: string
 
 permissions:
