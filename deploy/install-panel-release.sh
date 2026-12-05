@@ -69,7 +69,6 @@ version="$(unzip -p "$archive" '*/config/aniwow.realm.conf' |
 
 sudo install -m 0644 "$archive" /opt/wotlk/panel/downloads/AniWoW-Launcher.zip
 sudo install -m 0644 "$realm_config" /opt/wotlk/panel/downloads/aniwow.realm.conf
-sudo install -m 0644 "$realm_config" /opt/wotlk/panel/launcher/aniwow.realm.conf
 sudo install -m 0644 /dev/null /opt/wotlk/panel/downloads/LAUNCHER-README.txt
 sudo unzip -p "$archive" '*/README.md' > "$work/README.md"
 sudo install -m 0644 "$work/README.md" /opt/wotlk/panel/downloads/LAUNCHER-README.txt
@@ -115,6 +114,9 @@ if sudo test -e /opt/wotlk/panel/dist/AniWoW-Launcher.exe; then
 fi
 if sudo test -e /opt/wotlk/panel/dist/aniwow-launcher-linux; then
     sudo unlink /opt/wotlk/panel/dist/aniwow-launcher-linux
+fi
+if sudo test -d /opt/wotlk/panel/launcher; then
+    sudo mv /opt/wotlk/panel/launcher "$backup/old-launcher-source"
 fi
 sudo install -m 0755 "$(dirname "$0")/publish-launcher.sh" /opt/wotlk/panel/publish-launcher.sh
 
