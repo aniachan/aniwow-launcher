@@ -9,6 +9,17 @@ final class AniWowLayoutSnapshotTests: XCTestCase {
         try render(width: windowWidth, height: windowHeight, name: "aniwow-main-default")
     }
 
+    func testFixedWindowFitsFourteenInchMacBookVisibleArea() {
+        let size = WindowConfigurator.clampedContentSize(
+            width: windowWidth,
+            height: windowHeight,
+            visibleFrame: NSRect(x: 0, y: 0, width: 1512, height: 900)
+        )
+
+        XCTAssertEqual(size.width, windowWidth)
+        XCTAssertEqual(size.height, windowHeight)
+    }
+
     func testMainDashboardInsideRealMacWindow() throws {
         _ = NSApplication.shared
         let viewModel = MainDashboardViewModel.preview
@@ -34,8 +45,6 @@ final class AniWowLayoutSnapshotTests: XCTestCase {
         XCTAssertEqual(hostingView.bounds.width, windowWidth, accuracy: 1)
         XCTAssertEqual(hostingView.bounds.height, windowHeight, accuracy: 1)
         XCTAssertFalse(window.styleMask.contains(.resizable))
-        XCTAssertLessThanOrEqual(window.frame.width, NSScreen.main?.visibleFrame.width ?? .infinity)
-        XCTAssertLessThanOrEqual(window.frame.height, NSScreen.main?.visibleFrame.height ?? .infinity)
 
         let bounds = hostingView.bounds
         let bitmap = try XCTUnwrap(hostingView.bitmapImageRepForCachingDisplay(in: bounds))

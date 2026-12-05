@@ -349,7 +349,7 @@ final class AniWowContentService: @unchecked Sendable {
         try JSONDecoder().decode(AniWowManifest.self, from: loadManifest())
     }
 
-    private func downloadVerified(
+    func downloadVerified(
         url: String,
         destination: URL,
         expectedBytes: Int64,

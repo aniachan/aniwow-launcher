@@ -1,7 +1,26 @@
+import CryptoKit
+import Foundation
 import XCTest
 @testable import WoWSiliconSwift
 
 final class AniWowContentServiceTests: XCTestCase {
+    private final class ProgressRecorder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [Double] = []
+
+        func append(_ value: Double) {
+            lock.lock()
+            values.append(value)
+            lock.unlock()
+        }
+
+        var last: Double? {
+            lock.lock()
+            defer { lock.unlock() }
+            return values.last
+        }
+    }
+
     func testBundledManifestContainsClientReforgedAndAddons() throws {
         let data = try AniWowContentService.shared.loadManifest()
         let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -28,5 +47,32 @@ final class AniWowContentServiceTests: XCTestCase {
     func testClientUsesManagedApplicationDirectory() {
         XCTAssertEqual(AniWowContentService.managedClientURL.lastPathComponent, "Client")
         XCTAssertEqual(AniWowContentService.managedClientURL.deletingLastPathComponent().lastPathComponent, "AniWoW")
+    }
+
+    func testVerifiedDownloadCompletesWithoutReadingAProcessPipe() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("aniwow-download-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+        let payload = Data(repeating: 0x5a, count: 1024 * 1024)
+        let source = root.appendingPathComponent("source.zip")
+        let destination = root.appendingPathComponent("destination.zip")
+        try payload.write(to: source)
+
+        let digest = SHA256.hash(data: payload)
+            .map { String(format: "%02x", $0) }
+            .joined()
+        let updates = ProgressRecorder()
+        try AniWowContentService.shared.downloadVerified(
+            url: source.absoluteString,
+            destination: destination,
+            expectedBytes: Int64(payload.count),
+            expectedSha256: digest,
+            progress: { fraction, _ in updates.append(fraction) }
+        )
+
+        XCTAssertEqual(try Data(contentsOf: destination), payload)
+        XCTAssertEqual(updates.last, 1)
     }
 }

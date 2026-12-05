@@ -28,6 +28,20 @@ struct WindowConfigurator: NSViewRepresentable {
         }
     }
 
+    static func clampedContentSize(
+        width: CGFloat,
+        height: CGFloat,
+        visibleFrame: NSRect?
+    ) -> NSSize {
+        guard let visibleFrame else {
+            return NSSize(width: width, height: height)
+        }
+        return NSSize(
+            width: min(width, max(320, visibleFrame.width - 48)),
+            height: min(height, max(320, visibleFrame.height - 48))
+        )
+    }
+
     private func configureWindow(for view: NSView, coordinator: Coordinator) {
         guard let window = view.window ?? NSApp.windows.first else { return }
         guard !coordinator.configured else { return }
@@ -35,11 +49,14 @@ struct WindowConfigurator: NSViewRepresentable {
         window.isMovableByWindowBackground = true
         window.title = title
         let screenFrame = (window.screen ?? NSScreen.main)?.visibleFrame
-        let targetWidth = min(width, (screenFrame?.width ?? width) - 48)
-        let targetHeight = min(height, (screenFrame?.height ?? height) - 48)
-        window.setContentSize(NSSize(width: targetWidth, height: targetHeight))
-        window.contentMinSize = NSSize(width: targetWidth, height: targetHeight)
-        window.contentMaxSize = NSSize(width: targetWidth, height: targetHeight)
+        let targetSize = Self.clampedContentSize(
+            width: width,
+            height: height,
+            visibleFrame: screenFrame
+        )
+        window.setContentSize(targetSize)
+        window.contentMinSize = targetSize
+        window.contentMaxSize = targetSize
         window.styleMask.remove(.resizable)
         window.collectionBehavior.remove(.fullScreenPrimary)
         window.standardWindowButton(.zoomButton)?.isEnabled = false
