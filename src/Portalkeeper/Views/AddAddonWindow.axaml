@@ -96,7 +96,7 @@
                                     Padding="18,8" />
                         </Grid>
                         <TextBlock x:Name="StatusTextBlock"
-                                   Text="Portalkeeper will inspect the repository without changing your AddOns folder."
+                                   Text="AniWoW Launcher will inspect the repository without changing your AddOns folder."
                                    Foreground="#8F8577"
                                    FontSize="12"
                                    TextWrapping="Wrap" />

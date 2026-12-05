@@ -24,6 +24,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private readonly RealmCalendarService _realmCalendarService;
     private readonly RealmNewsService _realmNewsService;
     private readonly RealmArmoryService _realmArmoryService;
+    private readonly ClientDistributionService _clientDistributionService;
+    private readonly CredentialStore _credentialStore;
     private readonly SemaphoreSlim _addonRefreshLock = new(1, 1);
     private readonly SemaphoreSlim _realmHealthLock = new(1, 1);
 
@@ -45,7 +47,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private readonly SemaphoreSlim _configLock = new(1, 1);
     private string _configurationStatus = "Checking realm configuration...";
     public string ConfigurationStatus => _configurationStatus;
-    public string ApplicationVersion => "Portalkeeper " + RealmConfigurationService.CurrentVersion;
+    public string ApplicationVersion => "AniWoW Launcher " + RealmConfigurationService.CurrentVersion;
     public IReadOnlyList<PatchInfo> Patches { get; private set; } = Array.Empty<PatchInfo>();
     public bool PatchesReady => Patches.All(p => p.Definition.Requirement != ComponentRequirement.Required || p.IsValid);
     public string PatchStatus
@@ -99,6 +101,14 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         "World of Warcraft 3.3.5a client required.";
 
     private bool _clientValid;
+    private bool _isDownloadingClient;
+    private double _clientDownloadPercent;
+    private string _clientDownloadStatus =
+        "Download the verified full 3.3.5a client from AniWoW.";
+
+    private string _loginUsername = string.Empty;
+    private string _loginPassword = string.Empty;
+    private bool _rememberLogin = true;
 
     private AddonManifest? _addonManifest;
 
@@ -155,8 +165,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         _realmCalendarService = new RealmCalendarService();
         _realmNewsService = new RealmNewsService();
         _realmArmoryService = new RealmArmoryService();
+        _clientDistributionService = new ClientDistributionService();
+        _credentialStore = new CredentialStore();
 
         LoadSavedClient();
+        LoadSavedCredentials();
         _ = RediscoverRealmConfigurationAsync();
         _ = RunRealmHealthLoopAsync();
         _ = CheckForUpdatesAsync(manual: false);
@@ -268,7 +281,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                     StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidOperationException(
-                "That addon is already managed by Portalkeeper.");
+                "That addon is already managed by AniWoW Launcher.");
         }
 
         return resolved;
@@ -458,6 +471,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(ClientStatusSymbol));
             OnPropertyChanged(nameof(ClientButtonText));
+            OnPropertyChanged(nameof(ClientDownloadAvailable));
+            OnPropertyChanged(nameof(ShowClientDownload));
+            OnPropertyChanged(nameof(CanDownloadClient));
             OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
         }
     }
@@ -472,9 +488,157 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             ? "CHANGE CLIENT"
             : "LOCATE CLIENT";
 
+    public bool ClientDownloadAvailable =>
+        RealmConfigured &&
+        !string.IsNullOrWhiteSpace(_realmInfo?.ClientArchiveUrl);
+
+    public bool ShowClientDownload =>
+        ClientDownloadAvailable && !ClientValid;
+
+    public bool IsDownloadingClient
+    {
+        get => _isDownloadingClient;
+        private set
+        {
+            if (_isDownloadingClient == value)
+                return;
+            _isDownloadingClient = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanDownloadClient));
+            OnPropertyChanged(nameof(CanEnterRealm));
+        }
+    }
+
+    public bool CanDownloadClient =>
+        ClientDownloadAvailable &&
+        !ClientValid &&
+        !IsDownloadingClient &&
+        !IsLaunching &&
+        !IsGameRunning;
+
+    public double ClientDownloadPercent
+    {
+        get => _clientDownloadPercent;
+        private set
+        {
+            if (Math.Abs(_clientDownloadPercent - value) < 0.01)
+                return;
+            _clientDownloadPercent = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string ClientDownloadStatus
+    {
+        get => _clientDownloadStatus;
+        private set
+        {
+            if (_clientDownloadStatus == value)
+                return;
+            _clientDownloadStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public async Task DownloadClientAsync(string parentDirectory)
+    {
+        if (!CanDownloadClient || _realmInfo is null)
+            return;
+
+        IsDownloadingClient = true;
+        ClientDownloadPercent = 0;
+        ClientDownloadStatus = "Starting the resumable AniWoW client download...";
+        try
+        {
+            var progress = new Progress<ClientDownloadProgress>(update =>
+            {
+                ClientDownloadPercent = update.Percent;
+                ClientDownloadStatus = update.Detail;
+                LaunchStatus = update.Detail;
+            });
+            var result = await _clientDistributionService.InstallAsync(
+                _realmInfo.ClientArchiveUrl,
+                parentDirectory,
+                _realmInfo.ClientArchiveBytes,
+                _realmInfo.ClientArchiveSha256,
+                progress);
+            SetClientDirectory(result.ClientPath);
+            ClientDownloadStatus = ClientValid
+                ? "AniWoW client installed and verified."
+                : "The client was extracted, but its build could not be verified.";
+            LaunchStatus = ClientDownloadStatus;
+        }
+        catch (Exception ex)
+        {
+            ClientDownloadStatus = UserErrorService.Format(ex, "Unable to install the AniWoW client");
+            LaunchStatus = ClientDownloadStatus;
+        }
+        finally
+        {
+            IsDownloadingClient = false;
+            OnPropertyChanged(nameof(ClientDownloadAvailable));
+        }
+    }
+
     // ---------------------------------------------------------
-    // Settings
+    // Account and launch preferences
     // ---------------------------------------------------------
+
+    public string LoginUsername
+    {
+        get => _loginUsername;
+        set
+        {
+            if (_loginUsername == value)
+                return;
+            _loginUsername = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CredentialsReady));
+            OnPropertyChanged(nameof(CanEnterRealm));
+        }
+    }
+
+    public string LoginPassword
+    {
+        get => _loginPassword;
+        set
+        {
+            if (_loginPassword == value)
+                return;
+            _loginPassword = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CredentialsReady));
+            OnPropertyChanged(nameof(CanEnterRealm));
+        }
+    }
+
+    public bool CredentialsReady =>
+        !string.IsNullOrWhiteSpace(LoginUsername) &&
+        !string.IsNullOrEmpty(LoginPassword);
+
+    public bool RememberLogin
+    {
+        get => _rememberLogin;
+        set
+        {
+            if (_rememberLogin == value)
+                return;
+            _rememberLogin = value;
+            OnPropertyChanged();
+            if (!value)
+            {
+                _credentialStore.Clear(_savedSettings.RememberedUsername);
+                LoginPassword = string.Empty;
+            }
+            SaveSettings();
+        }
+    }
+
+    public bool CanRememberLogin => _credentialStore.SupportsSecurePersistence;
+
+    public string RememberLoginHint => CanRememberLogin
+        ? "Stored with Windows DPAPI or your Linux secret service."
+        : "This device has no usable secure credential service; the game still signs in, but the password will not be saved.";
 
     public bool HidePortalkeeperWhileGameRuns
     {
@@ -552,8 +716,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         !_isManagingComponents &&
         ClientValid &&
         RealmConfigured &&
+        CredentialsReady &&
         (IsIsolatedRealm || (AddonsReady && PatchesReady)) &&
         !IsCheckingAddons &&
+        !IsDownloadingClient &&
         !IsLaunching &&
         !IsGameRunning;
 
@@ -562,6 +728,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         if (!CanEnterRealm || _realmInfo is null)
             return;
 
+        SaveRememberedCredentials();
         IsLaunching = true;
         LaunchStatus = "Preparing client...";
 
@@ -569,7 +736,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
         try
         {
-            ApplyClientInfo(_clientService.ValidateClient(ClientPath, _realmInfo.Client));
+            ApplyClientInfo(ValidateCurrentClient(_realmInfo.Client));
             await PrepareIsolatedRuntimeAsync();
             var effectiveClient = _clientService.ValidateClient(EffectiveClientPath, _realmInfo.Client);
             if (!effectiveClient.IsSupportedClient) throw new InvalidOperationException(effectiveClient.StatusMessage);
@@ -581,7 +748,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             if (unsatisfied.Length > 0) throw new InvalidOperationException("Required addons need attention: " + string.Join(", ", unsatisfied.Select(a => a.Definition.Name)));
             result = _realmLaunchService.PrepareAndLaunch(
                 EffectiveClientPath,
-                _realmInfo, ClientPath);
+                _realmInfo,
+                ClientPath,
+                new LoginCredentials(LoginUsername.Trim(), LoginPassword));
 
             IsGameRunning = true;
             IsLaunching = false;
@@ -709,14 +878,59 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     {
         if (ClientValid) _savedSettings.ClientPath = ClientPath;
         _savedSettings.HidePortalkeeperWhileGameRuns = HidePortalkeeperWhileGameRuns;
+        _savedSettings.RememberedUsername = LoginUsername.Trim();
+        _savedSettings.RememberLogin = RememberLogin;
         _settingsService.Save(_savedSettings);
+    }
+
+    private ClientInfo ValidateCurrentClient(ClientRequirements? requirements)
+    {
+        if (string.IsNullOrWhiteSpace(ClientPath) || !Directory.Exists(ClientPath))
+        {
+            return new ClientInfo
+            {
+                StatusMessage = "No World of Warcraft installation configured."
+            };
+        }
+
+        return _clientService.ValidateClient(ClientPath, requirements);
+    }
+
+    private void LoadSavedCredentials()
+    {
+        _rememberLogin = _savedSettings.RememberLogin;
+        _loginUsername = _savedSettings.RememberedUsername;
+        if (!_credentialStore.SupportsSecurePersistence)
+            _rememberLogin = false;
+
+        if (!_rememberLogin || string.IsNullOrWhiteSpace(_loginUsername))
+            return;
+
+        var saved = _credentialStore.TryLoad(_loginUsername);
+        if (saved is not null)
+            _loginPassword = saved.Password;
+    }
+
+    private void SaveRememberedCredentials()
+    {
+        var previousUsername = _savedSettings.RememberedUsername;
+        _savedSettings.RememberedUsername = LoginUsername.Trim();
+        _savedSettings.RememberLogin = RememberLogin;
+        if (RememberLogin)
+            _credentialStore.Save(new LoginCredentials(LoginUsername.Trim(), LoginPassword));
+        else
+        {
+            _credentialStore.Clear(previousUsername);
+            _credentialStore.Clear(LoginUsername.Trim());
+        }
+        SaveSettings();
     }
 
     private void ApplyClientInfo(ClientInfo client)
     {
         ClientPath =
             string.IsNullOrWhiteSpace(client.DirectoryPath)
-                ? "No client installation configured."
+                ? "Choose a folder or use the AniWoW download."
                 : client.DirectoryPath;
 
         ClientStatus = client.StatusMessage;
@@ -796,7 +1010,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             _realmHealthState = RealmHealthState.Unknown;
             if (_realmInfo is not null)
             {
-                ApplyClientInfo(_clientService.ValidateClient(ClientPath, _realmInfo.Client));
+                ApplyClientInfo(ValidateCurrentClient(_realmInfo.Client));
                 if (ArmoryAvailable) _ = LoadArmoryAsync();
             }
         }
@@ -830,6 +1044,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(CalendarAvailable));
         OnPropertyChanged(nameof(NewsAvailable));
         OnPropertyChanged(nameof(ArmoryAvailable));
+        OnPropertyChanged(nameof(ClientDownloadAvailable));
+        OnPropertyChanged(nameof(ShowClientDownload));
+        OnPropertyChanged(nameof(CanDownloadClient));
         OnPropertyChanged(nameof(CanEnterRealm)); OnPropertyChanged(nameof(CanSwitchRealm));
         UpdateLaunchReadinessStatus();
     }
@@ -1053,7 +1270,15 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
         if (!ClientValid)
         {
-            LaunchStatus = "Locate a supported World of Warcraft 3.3.5a client.";
+            LaunchStatus = ClientDownloadAvailable
+                ? "Download or locate a supported World of Warcraft 3.3.5a client."
+                : "Locate a supported World of Warcraft 3.3.5a client.";
+            return;
+        }
+
+        if (!CredentialsReady)
+        {
+            LaunchStatus = "Enter your AniWoW account username and game password to enable one-click login.";
             return;
         }
 

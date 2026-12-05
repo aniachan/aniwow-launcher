@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -39,23 +40,67 @@ public partial class MainWindow : Window
 
         viewModel.SetClientDirectory(folder.Path.LocalPath);
     }
-    
+
+    private async void DownloadClient_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel viewModel || !viewModel.CanDownloadClient)
+            return;
+
+        var folders = await StorageProvider.OpenFolderPickerAsync(
+            new FolderPickerOpenOptions
+            {
+                Title = "Choose where the AniWoW client should be installed",
+                AllowMultiple = false
+            });
+        var folder = folders.FirstOrDefault();
+        if (folder is not null)
+            await viewModel.DownloadClientAsync(folder.Path.LocalPath);
+    }
+
+    private void CreateAccount_Click(object? sender, RoutedEventArgs e) =>
+        OpenRealmUrl("/register");
+
+    private void OpenWebsite_Click(object? sender, RoutedEventArgs e) =>
+        OpenRealmUrl("");
+
+    private void OpenRealmUrl(string suffix)
+    {
+        if (DataContext is not MainViewModel viewModel ||
+            string.IsNullOrWhiteSpace(viewModel.RealmWebsite))
+            return;
+
+        try
+        {
+            var baseUrl = viewModel.RealmWebsite.TrimEnd('/');
+            Process.Start(new ProcessStartInfo(baseUrl + suffix)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            // The launcher remains usable if no system browser is available.
+        }
+    }
+
     private async void ManageAddons_Click(
     object? sender,
     RoutedEventArgs e)
 	{
 	    if (DataContext is not MainViewModel viewModel)
 	        return;
-	
+
 	    var window =
 	        new ManageAddonsWindow
 	        {
 	            DataContext = viewModel
 	        };
-	
+
 	    await window.ShowDialog(this);
 	}
-    
+
 
     private async void RealmCheckAgain_Click(
         object? sender,

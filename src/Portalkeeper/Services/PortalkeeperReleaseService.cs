@@ -12,7 +12,7 @@ public sealed record ReleaseCheckResult(ReleaseCheckState State, string Message,
 // Advisory release information only; this service never downloads application assets.
 public sealed class PortalkeeperReleaseService
 {
-    public const string LatestReleaseEndpoint = "https://api.github.com/repos/Hisha/Portalkeeper/releases/latest";
+    public const string LatestReleaseEndpoint = "https://api.github.com/repos/jdhirst/aniwow-launcher/releases/latest";
     private static readonly HttpClient SharedHttp = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 1024 * 1024 };
     private readonly HttpClient _http;
@@ -39,15 +39,15 @@ public sealed class PortalkeeperReleaseService
         catch (Exception) { version = ""; return false; }
     }
     public static Uri? ReleaseUri(string? tag) => TryStableTag(tag, out _)
-        ? new Uri("https://github.com/Hisha/Portalkeeper/releases/tag/" + Uri.EscapeDataString(tag!)) : null;
+        ? new Uri("https://github.com/jdhirst/aniwow-launcher/releases/tag/" + Uri.EscapeDataString(tag!)) : null;
 
     private static ReleaseCheckResult Describe(string? tag, string installed)
     {
         if (!TryStableTag(tag, out var version))
             return new(ReleaseCheckState.NotChecked, "Use CHECK FOR UPDATES to check for a newer stable release.");
         return RealmConfigurationService.CompareVersions(version, installed) > 0
-            ? new(ReleaseCheckState.Available, $"Portalkeeper {version} is available.", tag, version)
-            : new(ReleaseCheckState.UpToDate, "Portalkeeper is up to date.", tag, version);
+            ? new(ReleaseCheckState.Available, $"AniWoW Launcher {version} is available.", tag, version)
+            : new(ReleaseCheckState.UpToDate, "AniWoW Launcher is up to date.", tag, version);
     }
     private static void Persist(PortalkeeperSettings settings, Action<PortalkeeperSettings> save)
     {

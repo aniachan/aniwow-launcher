@@ -45,7 +45,7 @@ public sealed class RealmConfigurationService
         var schema = Get("Config", "SchemaVersion");
         if (schema != "1") throw new InvalidDataException(schema.Length == 0
             ? "Unsupported realm configuration: SchemaVersion is missing. Legacy configuration requires migration to Schema v1."
-            : $"Unsupported SchemaVersion={schema}. Upgrade Portalkeeper to use this realm.");
+            : $"Unsupported SchemaVersion={schema}. Upgrade AniWoW Launcher to use this realm.");
         foreach (var section in new[] { "Realm", "Connection", "Client", "Portalkeeper", "Services" })
             if (!ini.ContainsKey(section)) throw new InvalidDataException($"Missing required [{section}] section.");
         int Port(string key)
@@ -53,6 +53,14 @@ public sealed class RealmConfigurationService
             if (!int.TryParse(Get("Connection", key, true), out var n) || n < 1 || n > 65535)
                 throw new InvalidDataException($"{key} must be a TCP port from 1 through 65535.");
             return n;
+        }
+        long PositiveLong(string section, string key)
+        {
+            var raw = Get(section, key);
+            if (raw.Length == 0) return 0;
+            if (!long.TryParse(raw, out var value) || value <= 0)
+                throw new InvalidDataException($"{key} must be a positive byte count.");
+            return value;
         }
         var address = Get("Connection", "Address", true);
         if (Uri.CheckHostName(address) == UriHostNameType.Unknown || address.Any(char.IsWhiteSpace))
@@ -62,7 +70,7 @@ public sealed class RealmConfigurationService
             throw new InvalidDataException("GameRealmName contains characters that cannot be written to Config.wtf.");
         var minimum = Get("Portalkeeper", "MinimumVersion", true);
         if (CompareVersions(currentVersion ?? CurrentVersion, minimum) < 0)
-            throw new InvalidDataException($"This realm requires Portalkeeper {minimum} or newer; installed version is {currentVersion ?? CurrentVersion}. Upgrade Portalkeeper before using it.");
+            throw new InvalidDataException($"This realm requires AniWoW Launcher {minimum} or newer; installed version is {currentVersion ?? CurrentVersion}. Upgrade before using it.");
         var version = Get("Client", "Version", true);
         var build = Get("Client", "Build", true);
         if (!Regex.IsMatch(version, @"^\d+\.\d+\.\d+[a-z]?$", RegexOptions.CultureInvariant) ||
@@ -103,7 +111,7 @@ var modeValue = ini["Client"].ContainsKey("RuntimeMode") ? Get("Client", "Runtim
                 throw new InvalidDataException($"Invalid InstallMode in [{section}]; use File or WowPatch.");
             if (mode == PatchInstallMode.WowPatch &&
                 (ini[section].ContainsKey("FileName") || ini[section].ContainsKey("InstallDirectory")))
-                throw new InvalidDataException($"[{section}] WowPatch must omit FileName and InstallDirectory; Portalkeeper allocates the destination.");
+                throw new InvalidDataException($"[{section}] WowPatch must omit FileName and InstallDirectory; the launcher allocates the destination.");
             var directory = mode == PatchInstallMode.WowPatch ? "" : ManagedPath.Relative(Get(section, "InstallDirectory", true), addon);
             if (addon)
             {
@@ -122,7 +130,7 @@ var modeValue = ini["Client"].ContainsKey("RuntimeMode") ? Get("Client", "Runtim
                 if (source != "HTTP") throw new InvalidDataException($"Unsupported patch SourceType: {source}; use HTTP.");
                 var file = mode == PatchInstallMode.WowPatch ? "" : ManagedPath.Relative(Get(section, "FileName", true), true);
                 if (directory.Split(Path.DirectorySeparatorChar)[0].Equals(".portalkeeper", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Patches cannot replace Portalkeeper management metadata.");
+                    throw new InvalidDataException("Patches cannot replace launcher management metadata.");
                 if (mode == PatchInstallMode.File && !destinations.Add(directory + "/" + file)) throw new InvalidDataException("Duplicate patch destination.");
                 patches.Add(new PatchDefinition { Id = key, Name = name, Requirement = requirement, SourceUrl = url,
                     InstallMode = mode, InstallDirectory = directory, FileName = file, Sha256 = ManagedPath.Hash(Get(section, "SHA256")) });
@@ -134,7 +142,11 @@ var modeValue = ini["Client"].ContainsKey("RuntimeMode") ? Get("Client", "Runtim
             Client = client, MinimumVersion = minimum,
             ManifestUrl = ManagedPath.Url(Get("Services", "ManifestURL"), true), NewsUrl = ManagedPath.Url(Get("Services", "NewsURL"), true),
             StatusUrl = ManagedPath.Url(Get("Services", "StatusURL"), true), CalendarUrl = ManagedPath.Url(Get("Services", "CalendarURL"), true),
-            ArmoryUrl = ManagedPath.Url(Get("Services", "ArmoryURL"), true), ConfigUrl = ManagedPath.Url(Get("Services", "ConfigURL"), true), Addons = addons, Patches = patches };
+            ArmoryUrl = ManagedPath.Url(Get("Services", "ArmoryURL"), true), ConfigUrl = ManagedPath.Url(Get("Services", "ConfigURL"), true),
+            ClientArchiveUrl = ManagedPath.Url(Get("Services", "ClientArchiveURL"), true),
+            ClientArchiveSha256 = ManagedPath.Hash(Get("Services", "ClientArchiveSHA256")),
+            ClientArchiveBytes = PositiveLong("Services", "ClientArchiveBytes"),
+            Addons = addons, Patches = patches };
     }
     internal static IReadOnlyList<string> ParseClientRequirements(string value)
     {

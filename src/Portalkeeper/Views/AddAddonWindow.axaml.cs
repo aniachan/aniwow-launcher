@@ -48,7 +48,7 @@ public partial class AddAddonWindow : Window
             AddOnlyButton.IsEnabled = true;
             AddInstallButton.IsEnabled = true;
             StatusTextBlock.Text =
-                "Addon discovered. Review the details before adding it to Portalkeeper.";
+                "Addon discovered. Review the details before adding it to AniWoW Launcher.";
         }
         catch (Exception ex)
         {
@@ -86,7 +86,7 @@ public partial class AddAddonWindow : Window
             IsEnabled = false;
             StatusTextBlock.Text = installIfMissing
                 ? "Adding addon and installing if needed..."
-                : "Adding addon to Portalkeeper...";
+                : "Adding addon to AniWoW Launcher...";
 
             await viewModel.AddPersonalAddonAsync(
                 _discoveredAddon,

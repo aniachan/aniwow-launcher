@@ -5,326 +5,179 @@
     x:Class="Portalkeeper.Views.SettingsWindow"
     x:DataType="vm:MainViewModel"
     Width="760"
-    Height="560"
+    Height="640"
     MinWidth="680"
-    MinHeight="500"
-    Title="Portalkeeper Settings"
+    MinHeight="540"
+    Title="AniWoW Launcher Settings"
     WindowStartupLocation="CenterOwner"
-    Background="#091019">
+    Background="#2B111C">
 
     <Window.Styles>
         <Style Selector="Button">
-            <Setter Property="Background" Value="#111A24" />
-            <Setter Property="Foreground" Value="#F6D477" />
-            <Setter Property="BorderBrush" Value="#9A6B1E" />
+            <Setter Property="Background" Value="#4B2232" />
+            <Setter Property="Foreground" Value="#FFF6F3" />
+            <Setter Property="BorderBrush" Value="#D98BA3" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="15,8" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button:pointerover">
-            <Setter Property="Background" Value="#1B2A38" />
-            <Setter Property="BorderBrush" Value="#D2A43A" />
-            <Setter Property="Foreground" Value="#FFE9A8" />
+            <Setter Property="Background" Value="#682D43" />
+            <Setter Property="BorderBrush" Value="#FFD0DD" />
         </Style>
-        <Style Selector="Button:pressed">
-            <Setter Property="Background" Value="#0C131B" />
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="#E6381726" />
+            <Setter Property="BorderBrush" Value="#D8B8788C" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="17" />
         </Style>
         <Style Selector="CheckBox">
-            <Setter Property="Foreground" Value="#EDE4D2" />
+            <Setter Property="Foreground" Value="#F1DDE2" />
+        </Style>
+        <Style Selector="TextBlock.eyebrow">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#F2BFCE" />
+            <Setter Property="LetterSpacing" Value="1.6" />
         </Style>
     </Window.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto">
-        <!-- Shared Portalkeeper cinematic header -->
-        <Border Grid.Row="0"
-                Background="#0A1119"
-                BorderBrush="#A06E1B"
-                BorderThickness="0,0,0,2">
-            <Grid Height="104" ClipToBounds="True">
-                <Image Source="/Assets/Calendar/calendar-banner.png"
-                       Stretch="UniformToFill"
-                       Opacity="0.86" />
-                <Border Background="#77040A12" />
-
-                <Grid Margin="20,10" ColumnDefinitions="68,*,Auto">
-                    <Border Width="58"
-                            Height="58"
-                            CornerRadius="29"
-                            BorderBrush="#B77A20"
-                            BorderThickness="2"
-                            Background="#11131A"
-                            VerticalAlignment="Center">
-                        <Image Source="/Assets/portalkeeper-icon.png"
-                               Margin="3"
-                               Stretch="Uniform" />
-                    </Border>
-
-                    <StackPanel Grid.Column="1"
-                                Margin="14,0,0,0"
-                                VerticalAlignment="Center"
-                                Spacing="2">
-                        <TextBlock Text="SETTINGS"
-                                   Foreground="#FFD96B"
-                                   FontSize="25"
-                                   FontWeight="Bold" />
-                        <TextBlock Text="Client, realm, and launch preferences"
-                                   Foreground="#E8DDC8"
-                                   FontSize="13" />
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2"
-                                VerticalAlignment="Center"
-                                HorizontalAlignment="Right"
-                                Spacing="2">
-                        <TextBlock Text="PORTALKEEPER"
-                                   HorizontalAlignment="Right"
-                                   Foreground="#DCCAF2"
-                                   FontSize="12"
-                                   FontWeight="SemiBold" />
-                        <TextBlock Text="PLAN. PREPARE. PLAY."
-                                   HorizontalAlignment="Right"
-                                   Foreground="#8F7AA8"
-                                   FontSize="9" />
-                    </StackPanel>
-                </Grid>
+        <Border Grid.Row="0" Height="120" ClipToBounds="True"
+                BorderBrush="#EFA6BB" BorderThickness="0,0,0,1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Offset="0" Color="#35131F" />
+                    <GradientStop Offset="0.58" Color="#7B304C" />
+                    <GradientStop Offset="1" Color="#C1788A" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid Margin="22,14" ColumnDefinitions="92,*,Auto">
+                <Border Width="78" Height="78" CornerRadius="39"
+                        BorderBrush="#FFD7A5" BorderThickness="2"
+                        Background="#2A111B">
+                    <Image Source="/Assets/AniWoW/aniwow-crest.png"
+                           Margin="4" Stretch="Uniform" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="15,0,0,0"
+                            VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Text="ANIWOW SETTINGS"
+                               FontFamily="Georgia" FontSize="29"
+                               FontWeight="Bold" Foreground="#FFF0BD" />
+                    <TextBlock Text="Client, account, realm and launch preferences"
+                               FontSize="13" Foreground="#F6DEE4" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="SOFT • COZY • READY"
+                           VerticalAlignment="Center" FontSize="10"
+                           Foreground="#FFDCE5" LetterSpacing="1.3" />
             </Grid>
         </Border>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="20,18" Spacing="14">
-                <!-- Client -->
-                <Border Background="#0E1823"
-                        BorderBrush="#6E5426"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="16">
-                    <Grid ColumnDefinitions="Auto,*">
-                        <Border Width="42" Height="42"
-                                CornerRadius="21"
-                                Background="#172330"
-                                BorderBrush="#8A6726"
-                                BorderThickness="1"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="C"
+            <StackPanel Margin="22,18" Spacing="13">
+                <Border Classes="card">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border Width="46" Height="46" CornerRadius="23"
+                                Background="#5B273A" BorderBrush="#D58CA1"
+                                BorderThickness="1">
+                            <TextBlock Text="C" FontFamily="Georgia" FontSize="21"
+                                       Foreground="#FFE1A9"
                                        HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Foreground="#F6D477"
-                                       FontSize="17"
-                                       FontWeight="Bold" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="4">
-                            <TextBlock Text="CLIENT"
-                                       FontSize="11"
-                                       FontWeight="Bold"
-                                       Foreground="#D5AA50" />
-                            <TextBlock Text="{Binding ClientPath}"
-                                       FontSize="14"
-                                       FontWeight="SemiBold"
-                                       Foreground="#F8F0DF"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding ClientStatus}"
-                                       FontSize="12"
-                                       Foreground="#AFA28D"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <!-- Realm -->
-                <Border Background="#0E1823"
-                        BorderBrush="#6E5426"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="16">
-                    <Grid ColumnDefinitions="Auto,*">
-                        <Border Width="42" Height="42"
-                                CornerRadius="21"
-                                Background="#172330"
-                                BorderBrush="#8A6726"
-                                BorderThickness="1"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="R"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Foreground="#F6D477"
-                                       FontSize="17"
-                                       FontWeight="Bold" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="4">
-                            <TextBlock Text="REALM"
-                                       FontSize="11"
-                                       FontWeight="Bold"
-                                       Foreground="#D5AA50" />
-                            <TextBlock Text="{Binding RealmName}"
-                                       FontSize="17"
-                                       FontWeight="SemiBold"
-                                       Foreground="#F8F0DF" />
-                            <TextBlock Text="{Binding RealmStatus}"
-                                       FontSize="12"
-                                       Foreground="#AFA28D"
-                                       TextWrapping="Wrap" />
-                            <Button Content="CHANGE REALM" Click="ChangeRealm_Click"
-                                    IsVisible="{Binding CanChangeRealm}" IsEnabled="{Binding CanSwitchRealm}"
-                                    HorizontalAlignment="Left" Margin="0,8,0,0" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <!-- Launch environment -->
-                <Border Background="#0E1823"
-                        BorderBrush="#6E5426"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="16">
-                    <Grid ColumnDefinitions="Auto,*">
-                        <Border Width="42" Height="42"
-                                CornerRadius="21"
-                                Background="#172330"
-                                BorderBrush="#8A6726"
-                                BorderThickness="1"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="L"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Foreground="#F6D477"
-                                       FontSize="17"
-                                       FontWeight="Bold" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="4">
-                            <TextBlock Text="LAUNCH ENVIRONMENT"
-                                       FontSize="11"
-                                       FontWeight="Bold"
-                                       Foreground="#D5AA50" />
-                            <TextBlock Text="{Binding LaunchEnvironmentStatus}"
-                                       FontSize="13"
-                                       Foreground="#D8CCBA"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-
-                <Border Background="#0E1823" BorderBrush="#6E5426" BorderThickness="1" CornerRadius="4" Padding="16">
-                    <StackPanel Spacing="9">
-                        <TextBlock Text="{Binding ApplicationVersion}" Foreground="#D5AA50" FontWeight="Bold" />
-                        <TextBlock Text="{Binding UpdateStatus}" Foreground="#D8CCBA" TextWrapping="Wrap" />
-                        <WrapPanel>
-                            <Button Content="CHECK FOR UPDATES" Click="CheckForUpdates_Click" IsEnabled="{Binding CanCheckForUpdates}" Margin="0,0,10,8" />
-                            <Button Content="VIEW RELEASE" Click="ViewRelease_Click" IsVisible="{Binding IsUpdateAvailable}" Margin="0,0,0,8" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- Behavior -->
-                <Border Background="#0A141E"
-                        BorderBrush="#40331E"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="16">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="BEHAVIOR"
-                                   FontSize="11"
-                                   FontWeight="Bold"
-                                   Foreground="#D5AA50" />
-                        <Border Background="#0E1B27"
-                                BorderBrush="#3B4B58"
-                                BorderThickness="1"
-                                CornerRadius="3"
-                                Padding="12,10">
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                                <CheckBox Grid.RowSpan="2"
-                                          IsChecked="{Binding HidePortalkeeperWhileGameRuns, Mode=TwoWay}"
-                                          VerticalAlignment="Center"
-                                          Margin="0,0,12,0" />
-                                <TextBlock Grid.Column="1"
-                                           Text="Hide Portalkeeper while World of Warcraft is running"
-                                           Foreground="#F2E7D0"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Grid.Row="1"
-                                           Grid.Column="1"
-                                           Text="Portalkeeper will automatically return when the game closes."
-                                           Margin="0,4,0,0"
-                                           Foreground="#8E9AA5"
-                                           FontSize="11"
-                                           TextWrapping="Wrap" />
-                            </Grid>
-                        </Border>
-                        <Border Background="#0E1B27" BorderBrush="#3B4B58" BorderThickness="1"
-                                CornerRadius="3" Padding="12,10"
-                                x:Name="TransmogSettingRow" ToolTip.Tip="{Binding TransmogAvailabilityHint}">
-                            <CheckBox x:Name="ShowTransmogCheckBox" Content="Show transmogrified appearances"
-                                      IsChecked="{Binding ShowTransmogrifiedAppearances, Mode=TwoWay}"
-                                      IsEnabled="{Binding TransmogrificationSupported}"
-                                      Foreground="#F2E7D0" />
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <!-- Isolated runtime (developer test) -->
-                <Border Background="#141018"
-                        BorderBrush="#6E3A3A"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="16">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="ISOLATED RUNTIME (DEVELOPER TEST)"
-                                   FontSize="11"
-                                   FontWeight="Bold"
-                                   Foreground="#C96A6A" />
-                        <TextBlock Text="Experimental construction of an isolated per-realm runtime from the selected source client. It never modifies your source client, never changes Settings.ClientPath, and does not affect normal ENTER REALM launching. Construction is allowed only when the runtime location shares a filesystem with the source client."
-                                   Foreground="#B89A9A"
-                                   FontSize="12"
-                                   TextWrapping="Wrap" />
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                            <TextBlock Text="Proposed location:"
-                                       Foreground="#8E9AA5"
-                                       FontSize="12"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1"
-                                       Text="{Binding ProposedRuntimePath}"
-                                       Foreground="#F2E7D0"
-                                       FontSize="12"
-                                       TextWrapping="Wrap" />
-                        </Grid>
-                        <TextBlock Text="{Binding RuntimeTestStatus}"
-                                   Foreground="#D8CCBA"
-                                   FontSize="12"
-                                   TextWrapping="Wrap" />
-                        <WrapPanel Margin="0,4,0,0">
-                            <Button Content="CONSTRUCT TEST RUNTIME"
-                                    Click="ConstructRuntime_Click"
-                                    IsEnabled="{Binding CanConstructRuntime}"
-                                    Margin="0,0,10,6" />
-                            <Button Content="LAUNCH TEST RUNTIME"
-                                    Click="LaunchRuntime_Click"
-                                    IsEnabled="{Binding CanLaunchConstructedRuntime}"
-                                    Margin="0,0,10,6" />
-                            <Button Content="FORGET RUNTIME"
-                                    Click="ForgetRuntime_Click"
-                                    IsVisible="{Binding ConstructedRuntimePath}"
-                                    Margin="0,0,0,6" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="3">
+                            <TextBlock Text="WOW CLIENT" Classes="eyebrow" />
+                            <TextBlock Text="{Binding ClientPath}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       Foreground="#FFF7F2" />
+                            <TextBlock Text="{Binding ClientStatus}"
+                                       FontSize="12" Foreground="#DDB6C2" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="card">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border Width="46" Height="46" CornerRadius="23"
+                                Background="#5B273A" BorderBrush="#D58CA1"
+                                BorderThickness="1">
+                            <TextBlock Text="R" FontFamily="Georgia" FontSize="21"
+                                       Foreground="#FFE1A9"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="REALM" Classes="eyebrow" />
+                            <TextBlock Text="{Binding RealmName}"
+                                       FontFamily="Georgia" FontSize="20"
+                                       Foreground="#FFF7F2" />
+                            <TextBlock Text="{Binding RealmStatus}"
+                                       FontSize="12" Foreground="#DDB6C2" />
+                            <Button Content="CHANGE REALM" Click="ChangeRealm_Click"
+                                    IsVisible="{Binding CanChangeRealm}"
+                                    IsEnabled="{Binding CanSwitchRealm}"
+                                    HorizontalAlignment="Left" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="LAUNCH ENVIRONMENT" Classes="eyebrow" />
+                        <TextBlock Text="{Binding LaunchEnvironmentStatus}"
+                                   FontSize="13" Foreground="#F3DDE2" />
+                        <TextBlock Text="Windows launches the game directly. Linux uses Wine/Proton-compatible Wine prefixes when available."
+                                   FontSize="11" Foreground="#C99EAB" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="9">
+                        <TextBlock Text="ACCOUNT &amp; BEHAVIOR" Classes="eyebrow" />
+                        <CheckBox Content="Remember my game login on this device"
+                                  IsChecked="{Binding RememberLogin, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanRememberLogin}" />
+                        <TextBlock Text="{Binding RememberLoginHint}"
+                                   FontSize="11" Foreground="#C99EAB" />
+                        <Border Height="1" Background="#6B3948" Margin="0,3" />
+                        <CheckBox Content="Hide the launcher while World of Warcraft is running"
+                                  IsChecked="{Binding HidePortalkeeperWhileGameRuns, Mode=TwoWay}" />
+                        <TextBlock Text="The launcher returns when the game closes."
+                                   FontSize="11" Foreground="#C99EAB" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding ApplicationVersion}"
+                                   Foreground="#FFE1A9" FontWeight="Bold" />
+                        <TextBlock Text="{Binding UpdateStatus}"
+                                   Foreground="#F3DDE2" />
+                        <WrapPanel>
+                            <Button Content="CHECK FOR UPDATES"
+                                    Click="CheckForUpdates_Click"
+                                    IsEnabled="{Binding CanCheckForUpdates}"
+                                    Margin="0,0,9,8" />
+                            <Button Content="VIEW RELEASE"
+                                    Click="ViewRelease_Click"
+                                    IsVisible="{Binding IsUpdateAvailable}"
+                                    Margin="0,0,0,8" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="2"
-                Background="#081019"
-                BorderBrush="#5B431B"
-                BorderThickness="0,1,0,0"
-                Padding="18,12">
+        <Border Grid.Row="2" Background="#24101A"
+                BorderBrush="#8C5364" BorderThickness="0,1,0,0"
+                Padding="22,10">
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="Portalkeeper preferences"
-                           VerticalAlignment="Center"
-                           Foreground="#756B5C"
-                           FontSize="11" />
-                <Button Grid.Column="1"
-                        Content="CLOSE"
-                        Click="Close_Click"
-                        Padding="20,9" />
+                <TextBlock Text="AniWoW keeps the original client safe and only writes managed realm files."
+                           FontSize="11" Foreground="#B78E9A"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="CLOSE" Click="Close_Click" />
             </Grid>
         </Border>
     </Grid>

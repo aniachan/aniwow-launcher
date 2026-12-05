@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Portalkeeper.ViewModels"
  xmlns:models="using:Portalkeeper.Models" x:Class="Portalkeeper.Views.ManagePatchesWindow"
- x:DataType="vm:MainViewModel" Title="Portalkeeper — Realm Patches" Width="820" Height="520"
+ x:DataType="vm:MainViewModel" Title="AniWoW — Realm Patches" Width="820" Height="520"
  MinWidth="640" MinHeight="360" Background="#091019" WindowStartupLocation="CenterOwner">
 
  <!-- This window has a fixed dark surface; keep actions legible in either system theme. -->

@@ -53,7 +53,8 @@ public sealed class RealmLaunchService
     public RealmLaunchResult PrepareAndLaunch(
         string clientDirectory,
         RealmInfo realm,
-        string? sourceClientDirectory = null)
+        string? sourceClientDirectory = null,
+        LoginCredentials? credentials = null)
     {
         if (string.IsNullOrWhiteSpace(clientDirectory))
             throw new InvalidOperationException(
@@ -107,7 +108,12 @@ public sealed class RealmLaunchService
         WriteRealmlist(realmlistPath, realm.Address, fullClientDirectory);
         if (!string.IsNullOrWhiteSpace(realm.GameRealmName))
             WriteGameRealmName(Path.Combine(fullClientDirectory, "WTF", "Config.wtf"), realm.GameRealmName, fullClientDirectory);
-        var process = LaunchWow(wowExecutable, fullClientDirectory, sourceClientDirectory, realm.Client.Executable);
+        var process = LaunchWow(
+            wowExecutable,
+            fullClientDirectory,
+            sourceClientDirectory,
+            realm.Client.Executable,
+            credentials);
 
         return new RealmLaunchResult
         {
@@ -154,7 +160,7 @@ public sealed class RealmLaunchService
         {
             throw new InvalidOperationException(
                 "Multiple WoW locale directories contain realmlist.wtf. " +
-                "Portalkeeper cannot safely choose one automatically.");
+                "AniWoW Launcher cannot safely choose one automatically.");
         }
 
         var localeCandidates = new List<string>();
@@ -183,12 +189,12 @@ public sealed class RealmLaunchService
         if (localeCandidates.Count == 0)
         {
             throw new InvalidOperationException(
-                "Portalkeeper could not determine the WoW locale directory under Data.");
+                "AniWoW Launcher could not determine the WoW locale directory under Data.");
         }
 
         throw new InvalidOperationException(
             "Multiple WoW locale directories were detected. " +
-            "Portalkeeper cannot safely choose one automatically.");
+            "AniWoW Launcher cannot safely choose one automatically.");
     }
 
     private static void WriteRealmlist(
@@ -325,16 +331,22 @@ public sealed class RealmLaunchService
     }
 
     private static Process LaunchWow(string wowExecutable, string clientDirectory,
-        string? sourceClientDirectory, string executableName)
+        string? sourceClientDirectory, string executableName, LoginCredentials? credentials)
     {
-        var process = Process.Start(CreateLaunchStartInfo(wowExecutable, clientDirectory, sourceClientDirectory, executableName));
+        var process = Process.Start(CreateLaunchStartInfo(
+            wowExecutable,
+            clientDirectory,
+            sourceClientDirectory,
+            executableName,
+            credentials));
         return process ?? throw new InvalidOperationException("The World of Warcraft process could not be started.");
     }
 
     // Resolve Wine from the source executable, but execute the effective runtime.
     // The explicit developer launch and normal ENTER REALM share this path.
     public static ProcessStartInfo CreateLaunchStartInfo(string wowExecutable, string clientDirectory,
-        string? sourceClientDirectory = null, string executableName = "Wow.exe")
+        string? sourceClientDirectory = null, string executableName = "Wow.exe",
+        LoginCredentials? credentials = null)
     {
         ProcessStartInfo startInfo;
 
@@ -377,10 +389,25 @@ public sealed class RealmLaunchService
         else
         {
             throw new PlatformNotSupportedException(
-                "Portalkeeper launching is currently supported on Windows and Linux.");
+                "AniWoW Launcher launching is currently supported on Windows and Linux.");
         }
 
+        AddLoginArguments(startInfo, credentials);
+
         return startInfo;
+    }
+
+    internal static void AddLoginArguments(
+        ProcessStartInfo startInfo,
+        LoginCredentials? credentials)
+    {
+        if (credentials is null)
+            return;
+
+        startInfo.ArgumentList.Add("-login");
+        startInfo.ArgumentList.Add(credentials.Username);
+        startInfo.ArgumentList.Add("-password");
+        startInfo.ArgumentList.Add(credentials.Password);
     }
 
     public async Task WaitForGameExitAsync(RealmLaunchResult result)

@@ -43,10 +43,10 @@ public sealed class LocaleDiscovery
 
         if (candidates.Length == 0)
             throw new InvalidDataException(
-                "Portalkeeper could not determine the client locale under Data.");
+                "AniWoW Launcher could not determine the client locale under Data.");
 
         throw new InvalidDataException(
             "Multiple WoW locale directories were detected; " +
-            "Portalkeeper cannot safely choose one automatically.");
+            "AniWoW Launcher cannot safely choose one automatically.");
     }
 }

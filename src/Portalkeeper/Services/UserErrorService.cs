@@ -19,10 +19,10 @@ public static class UserErrorService
                 $"The remote server returned HTTP {(int)http.StatusCode.Value} ({http.StatusCode.Value}). Try again later.",
 
             HttpRequestException =>
-                "Portalkeeper could not reach the remote server. Check your network connection and try again.",
+                "AniWoW Launcher could not reach the remote server. Check your network connection and try again.",
 
             UnauthorizedAccessException =>
-                "Portalkeeper does not have permission to access the required file or folder.",
+                "AniWoW Launcher does not have permission to access the required file or folder.",
 
             JsonException =>
                 "The configuration data is not valid JSON.",

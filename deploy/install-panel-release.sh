@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    echo "usage: $0 --url RELEASE_ZIP_URL --sha256 SHA256 --config REALM_CONF" >&2
+    exit 2
+}
+
+release_url=""
+expected_sha256=""
+realm_config=""
+while (($#)); do
+    case "$1" in
+        --url) release_url="${2:-}"; shift 2 ;;
+        --sha256) expected_sha256="${2:-}"; shift 2 ;;
+        --config) realm_config="${2:-}"; shift 2 ;;
+        *) usage ;;
+    esac
+done
+
+[[ "$release_url" =~ ^https://github\.com/jdhirst/aniwow-launcher/releases/ ]] || {
+    echo "ERROR: release URL must come from the AniWoW launcher GitHub releases." >&2
+    exit 1
+}
+[[ "$expected_sha256" =~ ^[0-9a-fA-F]{64}$ ]] || {
+    echo "ERROR: a pinned SHA-256 is required." >&2
+    exit 1
+}
+[[ -f "$realm_config" ]] || {
+    echo "ERROR: realm configuration not found: $realm_config" >&2
+    exit 1
+}
+[[ -d /opt/wotlk/panel/downloads ]] || {
+    echo "ERROR: AniWoW panel download path is unavailable." >&2
+    exit 1
+}
+
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+archive="$work/AniWoW-Launcher.zip"
+
+curl -fL --retry 3 --retry-delay 2 "$release_url" -o "$archive"
+echo "$expected_sha256  $archive" | sha256sum -c -
+unzip -tq "$archive" >/dev/null
+
+while IFS= read -r entry; do
+    case "$entry" in
+        /*|*\\*|../*|*/../*|*/..) echo "ERROR: unsafe ZIP entry: $entry" >&2; exit 1 ;;
+    esac
+done < <(unzip -Z1 "$archive")
+
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+backup="/var/backups/wotlk/launcher-$stamp"
+sudo install -d -m 0700 "$backup"
+for file in downloads/AniWoW-Launcher.zip downloads/AniWoW-Launcher.exe \
+            downloads/aniwow-launcher-linux downloads/launcher.json \
+            downloads/aniwow.realm.conf downloads/LAUNCHER-README.txt; do
+    if sudo test -e "/opt/wotlk/panel/$file"; then
+        sudo cp -a "/opt/wotlk/panel/$file" "$backup/"
+    fi
+done
+
+version="$(unzip -p "$archive" '*/config/aniwow.realm.conf' |
+    sed -n 's/^MinimumVersion=//p' | head -n 1)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+    echo "ERROR: release package has no valid MinimumVersion." >&2
+    exit 1
+}
+
+sudo install -m 0644 "$archive" /opt/wotlk/panel/downloads/AniWoW-Launcher.zip
+sudo install -m 0644 "$realm_config" /opt/wotlk/panel/downloads/aniwow.realm.conf
+sudo install -m 0644 "$realm_config" /opt/wotlk/panel/launcher/aniwow.realm.conf
+sudo install -m 0644 /dev/null /opt/wotlk/panel/downloads/LAUNCHER-README.txt
+sudo unzip -p "$archive" '*/README.md' > "$work/README.md"
+sudo install -m 0644 "$work/README.md" /opt/wotlk/panel/downloads/LAUNCHER-README.txt
+
+launcher_sha256="$(sha256sum "$archive" | awk '{print $1}')"
+python3 - "$version" "$launcher_sha256" > "$work/launcher.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+version, sha256 = sys.argv[1:3]
+manifest_path = Path("/opt/wotlk/panel/downloads/launcher.json")
+try:
+    manifest = json.loads(manifest_path.read_text())
+except (FileNotFoundError, json.JSONDecodeError):
+    manifest = {}
+
+manifest.update({
+    "name": "AniWoW Launcher",
+    "version": version,
+    "sha256": sha256,
+    "launcherFile": "AniWoW-Launcher.zip",
+    "realm": "wow.nyania.eu:3724",
+    "world": "wow.nyania.eu:8085",
+    "panel": "https://wow.nyania.eu:8444",
+    "realmConfig": "https://wow.nyania.eu:8444/downloads/aniwow.realm.conf",
+    "client": "World of Warcraft 3.3.5a build 12340 (enUS)",
+    "clientDownload": "https://wow.nyania.eu:8444/downloads/WoW-3.3.5.12340-enUS-client.zip",
+})
+print(json.dumps(manifest, indent=2) + "\n", end="")
+PY
+sudo install -m 0644 "$work/launcher.json" /opt/wotlk/panel/downloads/launcher.json
+
+# The new launcher is a folder-based native package. Retire obsolete raw Go
+# binaries after they have been copied into the recovery directory above.
+for stale in AniWoW-Launcher.exe aniwow-launcher-linux; do
+    if sudo test -e "/opt/wotlk/panel/downloads/$stale"; then
+        sudo unlink "/opt/wotlk/panel/downloads/$stale"
+    fi
+done
+if sudo test -e /opt/wotlk/panel/dist/AniWoW-Launcher.exe; then
+    sudo unlink /opt/wotlk/panel/dist/AniWoW-Launcher.exe
+fi
+if sudo test -e /opt/wotlk/panel/dist/aniwow-launcher-linux; then
+    sudo unlink /opt/wotlk/panel/dist/aniwow-launcher-linux
+fi
+sudo install -m 0755 "$(dirname "$0")/publish-launcher.sh" /opt/wotlk/panel/publish-launcher.sh
+
+echo "Installed AniWoW Launcher $version."
+echo "SHA-256: $launcher_sha256"
+echo "Recovery copy: $backup"

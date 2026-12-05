@@ -1,127 +1,47 @@
-name: Build Release
+name: Build launcher release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
-on:
-  workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
-
 jobs:
-  build-windows:
-    runs-on: windows-latest
-
+  build:
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: 10.0.x
 
-      - name: Install Inno Setup
-        shell: powershell
-        run: choco install innosetup -y
-
-      - name: Build Windows release packages
-        shell: pwsh
-        run: ./scripts/publish-win.ps1 -Installer
-
-      - name: Upload Windows release artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: Portalkeeper-Windows
-          path: |
-            dist/Portalkeeper-*-win-x64.zip
-            dist/Portalkeeper-Setup-*.exe
-          if-no-files-found: error
-
-  build-linux:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Install Linux build dependencies
+      - name: Install launcher test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            zip \
-            libstorm9 \
-            zlib1g \
-            libbz2-1.0 \
-            libtomcrypt1 \
-            libtommath1 \
-            libgmp10
+          sudo apt-get install --yes libstorm9 zip
 
-      - name: Build Linux release package
+      - name: Build and test
         run: |
-          STORMLIB_PATH="$(find /usr/lib -type f -name 'libstorm.so*' 2>/dev/null | head -n 1)"
+          dotnet restore Portalkeeper.slnx
+          dotnet build Portalkeeper.slnx -c Release --no-restore
+          dotnet run --project tests/AniWowLauncher.Tests/AniWowLauncher.Tests.csproj -c Release --no-build
+          dotnet run --project tests/Portalkeeper.RuntimeTests/Portalkeeper.RuntimeTests.csproj -c Release --no-build
+          chmod +x scripts/publish-aniwow.sh scripts/launch-linux-aniwow.sh
+          STORMLIB_PATH=/usr/lib/x86_64-linux-gnu/libstorm.so.9 ./scripts/publish-aniwow.sh all
 
-          if [ -z "$STORMLIB_PATH" ]; then
-            echo "ERROR: Could not locate installed StormLib."
-            dpkg -L libstorm9 || true
-            exit 1
-          fi
-
-          echo "Using StormLib: $STORMLIB_PATH"
-          STORMLIB_PATH="$STORMLIB_PATH" bash ./scripts/publish-linux.sh
-
-      - name: Upload Linux release artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Portalkeeper-Linux
-          path: dist/Portalkeeper-*-linux-x64.zip
-          if-no-files-found: error
-
-  create-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs:
-      - build-windows
-      - build-linux
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: Portalkeeper-Windows
-          path: release-assets
-
-      - name: Download Linux artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: Portalkeeper-Linux
-          path: release-assets
-
-      - name: Show release files
-        run: ls -lh release-assets
-
-      - name: Create GitHub release
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-
-          gh release create "$TAG" \
-            release-assets/Portalkeeper-*-win-x64.zip \
-            release-assets/Portalkeeper-Setup-*.exe \
-            release-assets/Portalkeeper-*-linux-x64.zip \
-            --title "Portalkeeper $TAG" \
-            --generate-notes \
-            --verify-tag
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/AniWoW-Launcher-*-win-x64.zip \
+            dist/AniWoW-Launcher-*-win-x64.zip.sha256 \
+            dist/AniWoW-Launcher-*-linux-x64.zip \
+            dist/AniWoW-Launcher-*-linux-x64.zip.sha256 \
+            --repo "${GITHUB_REPOSITORY}" \
+            --generate-notes

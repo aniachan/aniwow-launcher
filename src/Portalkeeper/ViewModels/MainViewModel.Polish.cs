@@ -13,7 +13,7 @@ public sealed partial class MainViewModel
     private string? _activeRealmPath;
     private string? _releaseTag;
     private string _availableReleaseVersion = "";
-    private string _updateStatus = "Check for newer stable Portalkeeper releases.";
+    private string _updateStatus = "Check for newer stable AniWoW Launcher releases.";
     private bool _isCheckingUpdates;
     public IReadOnlyList<RealmChoice> AvailableRealms { get; private set; } = Array.Empty<RealmChoice>();
     public string? SelectedRealmPath => _activeRealmPath;
@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
     public bool CanCheckForUpdates => !_isCheckingUpdates;
     public string UpdateStatus => _updateStatus;
     public bool IsUpdateAvailable => _availableReleaseVersion.Length > 0;
-    public string AvailableReleaseText => $"Portalkeeper {_availableReleaseVersion} is available";
+    public string AvailableReleaseText => $"AniWoW Launcher {_availableReleaseVersion} is available";
 
     public void RefreshRealmChoices()
     {

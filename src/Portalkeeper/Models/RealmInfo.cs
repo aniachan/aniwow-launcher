@@ -24,6 +24,9 @@ public sealed class RealmInfo
     public string CalendarUrl { get; init; } = "";
     public string ArmoryUrl { get; init; } = "";
     public string ConfigUrl { get; init; } = "";
+    public string ClientArchiveUrl { get; init; } = "";
+    public string ClientArchiveSha256 { get; init; } = "";
+    public long ClientArchiveBytes { get; init; }
     public IReadOnlyList<AddonDefinition> Addons { get; init; } = Array.Empty<AddonDefinition>();
     public IReadOnlyList<PatchDefinition> Patches { get; init; } = Array.Empty<PatchDefinition>();
     public bool IsConfigured => (SchemaVersion == 1 || (SchemaVersion == 0 && IsLegacyCompatibility)) && Name.Length > 0 && Address.Length > 0;

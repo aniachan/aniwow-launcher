@@ -68,7 +68,7 @@
                                    Foreground="#FFD96B"
                                    FontSize="25"
                                    FontWeight="Bold" />
-                        <TextBlock Text="Portalkeeper-managed addons for this realm"
+                        <TextBlock Text="AniWoW-managed addons for this realm"
                                    Foreground="#E8DDC8"
                                    FontSize="13" />
                     </StackPanel>

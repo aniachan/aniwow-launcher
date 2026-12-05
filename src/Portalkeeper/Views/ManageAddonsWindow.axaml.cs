@@ -129,7 +129,7 @@ public partial class ManageAddonsWindow : Window
     {
         var dialog = new Window
         {
-            Title = "Portalkeeper Addon Error",
+            Title = "AniWoW Addon Error",
             Width = 520,
             Height = 220,
             CanResize = false,

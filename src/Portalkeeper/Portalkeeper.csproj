@@ -2,19 +2,21 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>0.4.1</Version>
-    <AssemblyVersion>0.4.1.0</AssemblyVersion>
-    <FileVersion>0.4.1.0</FileVersion>
-    <InformationalVersion>0.4.1</InformationalVersion>
-    <Product>Portalkeeper</Product>
-    <Description>Cross-platform realm launcher and addon manager for World of Warcraft 3.3.5a.</Description>
+    <AssemblyName>AniWowLauncher</AssemblyName>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <InformationalVersion>2.0.0</InformationalVersion>
+    <Product>AniWoW Launcher</Product>
+    <Description>A warm, guided WotLK 3.3.5a launcher for AniWoW.</Description>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\..\assets\branding\portalkeeper-icon.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\AniWoW\aniwow-icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Portalkeeper.RuntimeTests" />
+    <InternalsVisibleTo Include="AniWowLauncher.Tests" />
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
@@ -29,10 +31,11 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\config\example.realm.conf"
-          Link="config\example.realm.conf"
+    <None Include="..\..\config\aniwow.realm.conf"
+          Link="config\aniwow.realm.conf"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

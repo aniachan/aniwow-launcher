@@ -8,7 +8,7 @@ namespace Portalkeeper.Services;
 
 public sealed class RealmConfigurationStore
 {
-    public static string DefaultDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Portalkeeper", "realms");
+    public static string DefaultDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AniWoW Launcher", "realms");
     private readonly string _directory;
     private readonly RealmConfigurationUpdateService _updates;
     public RealmConfigurationStore(string? directory = null, RealmConfigurationUpdateService? updates = null)

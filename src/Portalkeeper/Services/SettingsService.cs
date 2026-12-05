@@ -22,7 +22,7 @@ public sealed class SettingsService
                 Environment.SpecialFolder.ApplicationData);
 
         var portalkeeperDirectory =
-            Path.Combine(applicationData, "Portalkeeper");
+            Path.Combine(applicationData, "AniWoW Launcher");
 
         Directory.CreateDirectory(portalkeeperDirectory);
 
@@ -74,4 +74,6 @@ public sealed class PortalkeeperSettings
     public string? LatestPortalkeeperReleaseTag { get; set; }
     public string ClientPath { get; set; } = string.Empty;
     public bool HidePortalkeeperWhileGameRuns { get; set; } = true;
+    public string RememberedUsername { get; set; } = string.Empty;
+    public bool RememberLogin { get; set; } = true;
 }
