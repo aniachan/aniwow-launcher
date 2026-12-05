@@ -25,7 +25,7 @@ enum WineBottleService {
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> URL {
         homeDirectory
-            .appendingPathComponent("WoWSilicon", isDirectory: true)
+            .appendingPathComponent("AniWoW", isDirectory: true)
     }
 
     static func legacyBottleURL(

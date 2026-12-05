@@ -114,7 +114,7 @@ final class LaunchServiceTests: XCTestCase {
         version.settings.x87Backend = .disabled
 
         do {
-            try await LaunchService.shared.launch(version: version)
+            try await LaunchService.shared.launch(version: version, credentials: nil)
             XCTFail("Expected gamePathMissing")
         } catch LaunchServiceError.gamePathMissing {
             // Expected.
@@ -129,7 +129,7 @@ final class LaunchServiceTests: XCTestCase {
         version.settings.x87Backend = .disabled
 
         let task = Task {
-            try await LaunchService.shared.launch(version: version)
+            try await LaunchService.shared.launch(version: version, credentials: nil)
         }
         task.cancel()
 

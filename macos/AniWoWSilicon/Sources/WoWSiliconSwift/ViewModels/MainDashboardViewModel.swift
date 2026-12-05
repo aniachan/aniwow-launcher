@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class MainDashboardViewModel: ObservableObject {
-    @Published private(set) var versionDisplayName: String = "WoWSilicon"
-    @Published private(set) var subtitleText: String = "Launch World Of Warcraft from 2006-2010 on Apple Silicon Macs"
+    @Published private(set) var versionDisplayName: String = "AniWoW"
+    @Published private(set) var subtitleText: String = "Wrath of the Lich King · Apple Silicon"
 
     @Published private(set) var gamePathStatus = StatusValue(text: "Not set", level: .error)
 
@@ -53,9 +53,22 @@ final class MainDashboardViewModel: ObservableObject {
     @Published private(set) var supportsMods: Bool = false
     @Published private(set) var versions: [GameVersion] = []
     @Published private(set) var currentVersionID: String = VersionManager.defaultCurrentVersionID
+    @Published var aniWowUsername: String = ""
+    @Published var aniWowPassword: String = ""
+    @Published var rememberAniWowLogin: Bool = true
+    @Published var projectReforgedEnabled: Bool = true
+    @Published var dbmEnabled: Bool = true
+    @Published var mapsterEnabled: Bool = true
+    @Published var bagnonEnabled: Bool = true
+    @Published var atlasLootEnabled: Bool = true
+    @Published private(set) var aniWowProgress: Double = 0
+    @Published private(set) var aniWowStatus: String = "Set or download an AniWoW client to begin."
+    @Published private(set) var isAniWowBusy: Bool = false
     private let versionStore = VersionStore()
     private let prefsStore = UserPrefsStore()
     private let launchService = LaunchService.shared
+    private let aniWowContentService = AniWowContentService.shared
+    private let aniWowCredentials = AniWowCredentialStore()
     private let gameLaunchCoordinator = GameLaunchCoordinator()
     let dependencies = DependencyStatusViewModel()
     let wineMigration = WineMigrationViewModel()
@@ -91,6 +104,11 @@ final class MainDashboardViewModel: ObservableObject {
         }
 
         userPrefs = prefsStore.load()
+        aniWowUsername = UserDefaults.standard.string(forKey: "AniWowUsername") ?? ""
+        rememberAniWowLogin = UserDefaults.standard.object(forKey: "AniWowRememberLogin") as? Bool ?? true
+        if rememberAniWowLogin, !aniWowUsername.isEmpty {
+            aniWowPassword = aniWowCredentials.load(username: aniWowUsername) ?? ""
+        }
         let telemetryPrefsChanged = normalizeTelemetryPrefs()
         wineBottlePath = WineBottleService.currentBottleURL(prefs: userPrefs).path
         let wineBottlePrefsChanged = updateWineBottleMigrationPromptState()
@@ -677,6 +695,131 @@ final class MainDashboardViewModel: ObservableObject {
         }
     }
 
+    func saveAniWowCredentials() {
+        let username = aniWowUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        UserDefaults.standard.set(username, forKey: "AniWowUsername")
+        UserDefaults.standard.set(rememberAniWowLogin, forKey: "AniWowRememberLogin")
+        guard rememberAniWowLogin else {
+            aniWowCredentials.clear(username: username)
+            return
+        }
+        do {
+            try aniWowCredentials.save(username: username, password: aniWowPassword)
+        } catch {
+            patchFeedback = PatchFeedback(
+                title: "Keychain Error",
+                message: "The game still signs in, but the password could not be saved to Keychain: \(error.localizedDescription)",
+                isError: true
+            )
+        }
+    }
+
+    func downloadAniWowClient() {
+        guard !isAniWowBusy else { return }
+        let panel = NSOpenPanel()
+        panel.title = "Choose where the AniWoW client should be installed"
+        panel.prompt = "Choose Folder"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.level = .modalPanel
+        guard panel.runModal() == .OK, let destination = panel.url else { return }
+
+        isAniWowBusy = true
+        aniWowProgress = 0
+        aniWowStatus = "Starting the resumable AniWoW client download..."
+        Task {
+            do {
+                let client = try await aniWowContentService.downloadClient(
+                    into: destination,
+                    progress: { [weak self] update in
+                        DispatchQueue.main.async {
+                            self?.aniWowProgress = update.percent
+                            self?.aniWowStatus = update.status
+                        }
+                    }
+                )
+                await MainActor.run {
+                    self.setGamePath(client)
+                    self.aniWowProgress = 100
+                    self.aniWowStatus = "AniWoW client downloaded and verified. Install the Project Reforged extras."
+                    self.isAniWowBusy = false
+                }
+            } catch {
+                await MainActor.run {
+                    self.aniWowStatus = "Client download failed: \(error.localizedDescription)"
+                    self.isAniWowBusy = false
+                    self.patchFeedback = PatchFeedback(
+                        title: "AniWoW Client Download Failed",
+                        message: error.localizedDescription,
+                        isError: true
+                    )
+                }
+            }
+        }
+    }
+
+    func installAniWowContent() {
+        guard !isAniWowBusy,
+              let client = versionManager.currentVersion?.gameDirectoryURL else {
+            aniWowStatus = "Select or download an AniWoW client first."
+            return
+        }
+        isAniWowBusy = true
+        aniWowProgress = 0
+        Task {
+            do {
+                if projectReforgedEnabled {
+                    try await aniWowContentService.installProjectReforged(
+                        clientDirectory: client,
+                        progress: { [weak self] update in
+                            DispatchQueue.main.async {
+                                self?.aniWowProgress = update.percent
+                                self?.aniWowStatus = update.status
+                            }
+                        }
+                    )
+                }
+                let enabled = selectedAniWowAddonIDs
+                try await aniWowContentService.syncAddons(
+                    clientDirectory: client,
+                    enabledIDs: enabled,
+                    progress: { [weak self] update in
+                        DispatchQueue.main.async {
+                            self?.aniWowProgress = update.percent
+                            self?.aniWowStatus = update.status
+                        }
+                    }
+                )
+                await MainActor.run {
+                    self.aniWowProgress = 100
+                    self.aniWowStatus = "AniWoW content is ready. Apply the macOS game patch, then Play."
+                    self.isAniWowBusy = false
+                }
+            } catch {
+                await MainActor.run {
+                    self.aniWowStatus = "Content setup failed: \(error.localizedDescription)"
+                    self.isAniWowBusy = false
+                    self.patchFeedback = PatchFeedback(
+                        title: "AniWoW Content Setup Failed",
+                        message: error.localizedDescription,
+                        isError: true
+                    )
+                }
+            }
+        }
+    }
+
+    var selectedAniWowAddonIDs: Set<String> {
+        var result = Set<String>()
+        if dbmEnabled { result.insert("dbm") }
+        if mapsterEnabled { result.insert("mapster") }
+        if bagnonEnabled { result.insert("bagnon") }
+        if atlasLootEnabled { result.insert("atlasloot") }
+        return result
+    }
+
     func launchGame() {
         guard canLaunch, let currentVersion = versionManager.currentVersion else {
             patchFeedback = PatchFeedback(title: "Cannot Launch", message: "Ensure the game path is set and the game patch is applied.", isError: true)
@@ -685,6 +828,7 @@ final class MainDashboardViewModel: ObservableObject {
         guard !isGameOperationInProgress, !isCheckingWineProcesses, launchTask == nil else { return }
 
         patchFeedback = nil
+        saveAniWowCredentials()
         isCheckingWineProcesses = true
         isGameOperationInProgress = true
 
@@ -740,7 +884,14 @@ final class MainDashboardViewModel: ObservableObject {
 
     private func completePreparedLaunch(_ currentVersion: GameVersion) async {
         installLaunchTerminationHandler()
-        let outcome = await gameLaunchCoordinator.launchPrepared(currentVersion)
+        let credentials: AniWowCredentials?
+        let username = aniWowUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !username.isEmpty, !aniWowPassword.isEmpty {
+            credentials = AniWowCredentials(username: username, password: aniWowPassword)
+        } else {
+            credentials = nil
+        }
+        let outcome = await gameLaunchCoordinator.launchPrepared(currentVersion, credentials: credentials)
         handleLaunchOutcome(outcome, version: currentVersion)
         isGameOperationInProgress = false
         launchTask = nil
@@ -1482,8 +1633,8 @@ final class MainDashboardViewModel: ObservableObject {
 
     private func refreshSnapshot() {
         guard var currentVersion = versionManager.currentVersion else {
-            versionDisplayName = "WoWSilicon"
-            subtitleText = "Launch World Of Warcraft from 2006-2010 on Apple Silicon Macs"
+            versionDisplayName = "AniWoW"
+            subtitleText = "Wrath of the Lich King · Apple Silicon"
             supportsAddons = false
             supportsMods = false
             self.currentVersion = nil
@@ -1506,7 +1657,7 @@ final class MainDashboardViewModel: ObservableObject {
 
         versionDisplayName = currentVersion.displayName
         subtitleText = currentVersion.isWorldOfWarcraft
-            ? "Launch World Of Warcraft from 2006-2010 on Apple Silicon Macs"
+            ? "Wrath of the Lich King · Apple Silicon"
             : "Launch a 32-bit Direct3D 9 game on Apple Silicon"
         self.currentVersion = currentVersion
         supportsAddons = currentVersion.supportsAddons

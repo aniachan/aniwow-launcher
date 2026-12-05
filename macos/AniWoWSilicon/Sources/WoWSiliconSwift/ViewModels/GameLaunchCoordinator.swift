@@ -22,7 +22,7 @@ struct PendingGameLaunch {
 @MainActor
 final class GameLaunchCoordinator {
     typealias ProcessCountProvider = @Sendable () -> Int?
-    typealias GameLauncher = (GameVersion) async throws -> Void
+    typealias GameLauncher = (GameVersion, AniWowCredentials?) async throws -> Void
 
     private let processCountProvider: ProcessCountProvider
     private let gameLauncher: GameLauncher
@@ -33,8 +33,8 @@ final class GameLaunchCoordinator {
         processCountProvider: @escaping ProcessCountProvider = {
             WineProcessMonitor.currentApplicationProcessCount()
         },
-        gameLauncher: @escaping GameLauncher = { version in
-            try await LaunchService.shared.launch(version: version)
+        gameLauncher: @escaping GameLauncher = { version, credentials in
+            try await LaunchService.shared.launch(version: version, credentials: credentials)
         }
     ) {
         self.processCountProvider = processCountProvider
@@ -85,10 +85,10 @@ final class GameLaunchCoordinator {
         return PendingGameLaunch(version: version, shouldCleanUpWine: cleanUp)
     }
 
-    func launchPrepared(_ version: GameVersion) async -> GameLaunchOutcome {
+    func launchPrepared(_ version: GameVersion, credentials: AniWowCredentials?) async -> GameLaunchOutcome {
         do {
             try Task.checkCancellation()
-            try await gameLauncher(version)
+            try await gameLauncher(version, credentials)
             finishMeasurement(outcome: "Wine process started")
             return .started
         } catch is CancellationError {

@@ -3,29 +3,34 @@ import SwiftUI
 struct DashboardBackgroundView: View {
     
     @State var isAnimating = false
-    
-    let gold = Color(red: 1.0, green: 0.84, blue: 0.0).opacity(0.75)
-    
+
     var body: some View {
-        if #available(macOS 15.0, *) {
-            MeshGradient(width: 3, height: 3, points: [
-                [0.0, 0.0], [0.5, 0.0], [1.0, 0.0],
-                [0.0, 0.5], [isAnimating ? 0.1 : 0.8, 0.5], [1.0, isAnimating ? 0.5 : 1],
-                [0.0, 1.0], [0.5, 1.0], [1.0, 1.0]
-            ], colors: [
-                isAnimating ? .blue : .blue, gold, .blue,
-            ])
-            .padding(-40)
-            .blur(radius: 20)
-            .opacity(0.5)
-            .background(.background)
-            .drawingGroup(opaque: true)
-            .ecoAnimation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true), trigger: $isAnimating)
-            .onAppear {
-                isAnimating.toggle()
+        ZStack {
+            Color(red: 0.02, green: 0.055, blue: 0.085)
+            if let image = aniWowHeroImage() {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .opacity(0.58)
+                    .overlay {
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.02, green: 0.055, blue: 0.085).opacity(0.94),
+                                Color(red: 0.03, green: 0.10, blue: 0.14).opacity(0.70),
+                                Color(red: 0.01, green: 0.03, blue: 0.05).opacity(0.92)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    }
             }
-        } else {
-            Color(nsColor: .windowBackgroundColor)
+            RadialGradient(
+                colors: [Color.cyan.opacity(0.18), .clear],
+                center: .bottomTrailing,
+                startRadius: 20,
+                endRadius: 540
+            )
         }
+        .ignoresSafeArea()
     }
 }

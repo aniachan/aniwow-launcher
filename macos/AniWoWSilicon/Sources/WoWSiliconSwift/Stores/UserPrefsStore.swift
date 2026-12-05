@@ -3,7 +3,7 @@ import Foundation
 struct UserPrefsStore {
     private let fileManager: FileManager
     private let supportDirectory: URL?
-    private let directoryName = "WoWSilicon"
+    private let directoryName = "AniWoW"
     private let fileName = "prefs.json"
 
     init(fileManager: FileManager = .default, supportDirectory: URL? = nil) {

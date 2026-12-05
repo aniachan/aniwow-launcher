@@ -1,5 +1,5 @@
-APP_NAME := WoWSilicon
-BINARY_NAME := WoWSilicon
+APP_NAME := AniWowLauncher
+BINARY_NAME := AniWowLauncher
 BUILD_DIR := $(CURDIR)/.build
 VERSION ?= $(shell /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Packaging/Info.plist)
 BUILD_NUMBER ?= $(shell /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Packaging/Info.plist)
@@ -7,16 +7,16 @@ DEBUG_BIN := $(BUILD_DIR)/arm64-apple-macosx/debug/$(BINARY_NAME)
 APP_BUNDLE := $(BUILD_DIR)/$(APP_NAME).app
 SPARKLE_ACCOUNT ?= com.wowsilicon.updates
 SPARKLE_GENERATE_APPCAST := $(BUILD_DIR)/artifacts/sparkle/Sparkle/bin/generate_appcast
-DOWNLOAD_URL_PREFIX ?= https://github.com/WoWSilicon/WoWSilicon/releases/download/v$(VERSION)/
+DOWNLOAD_URL_PREFIX ?= https://wow.nyania.eu:8444/downloads/
 CODESIGN_IDENTITY ?= -
 ARCHIVE_DIR := $(BUILD_DIR)/release-archives
 DMG_STAGING_DIR := $(BUILD_DIR)/dmg-staging
 DMG_PATH := $(ARCHIVE_DIR)/$(APP_NAME)-$(VERSION).dmg
 APPCAST_DIR := $(BUILD_DIR)/appcast
 APPCAST_PATH := $(APPCAST_DIR)/appcast.xml
-ICON_SRC := Sources/WoWSiliconSwift/Resources/Icons/turtlesilicon_icon.png
-ICONSET := $(BUILD_DIR)/turtle.iconset
-APP_ICON := $(BUILD_DIR)/turtle.icns
+ICON_SRC := Sources/WoWSiliconSwift/Resources/Icons/aniwow-icon.png
+ICONSET := $(BUILD_DIR)/aniwow.iconset
+APP_ICON := $(BUILD_DIR)/aniwow.icns
 ICON_SCRIPT := $(BUILD_DIR)/make_icns.py
 SWIFT_ENV := SWIFT_MODULECACHE_PATH="$(BUILD_DIR)/swift-module-cache" CLANG_MODULE_CACHE_PATH="$(BUILD_DIR)/clang-module-cache"
 MACOS_SDK_PATH := $(shell xcrun --sdk macosx --show-sdk-path)
@@ -99,7 +99,7 @@ bundle: build validate_wine_runtime audio_helper
 	@mkdir -p "$(APP_BUNDLE)/Contents/Resources/Audio"
 	@cp "$(AUDIO_HELPER)" "$(APP_BUNDLE)/Contents/Resources/Audio/"
 	@find "$(APP_BUNDLE)/Contents/Resources/Wine" -name '.DS_Store' -delete
-	@cp "$(APP_ICON)" "$(APP_BUNDLE)/Contents/Resources/turtle.icns"
+	@cp "$(APP_ICON)" "$(APP_BUNDLE)/Contents/Resources/aniwow.icns"
 	@xattr -cr "$(APP_BUNDLE)"
 	@if [ -n "$(CODESIGN_IDENTITY)" ]; then \
 		echo "Signing $(APP_BUNDLE) with identity $(CODESIGN_IDENTITY)..."; \
@@ -137,14 +137,14 @@ appcast: dmg
 			--ed-key-file - \
 			--embed-release-notes \
 			--download-url-prefix "$(DOWNLOAD_URL_PREFIX)" \
-			--link "https://wowsilicon.github.io/" \
+			--link "https://wow.nyania.eu:8444/" \
 			"$(APPCAST_DIR)"; \
 	else \
 		"$(SPARKLE_GENERATE_APPCAST)" \
 			--account "$(SPARKLE_ACCOUNT)" \
 			--embed-release-notes \
 			--download-url-prefix "$(DOWNLOAD_URL_PREFIX)" \
-			--link "https://wowsilicon.github.io/" \
+			--link "https://wow.nyania.eu:8444/" \
 			"$(APPCAST_DIR)"; \
 	fi
 	@echo "Appcast generated at $(APPCAST_PATH)"

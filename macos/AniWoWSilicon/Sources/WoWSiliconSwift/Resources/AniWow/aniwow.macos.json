@@ -1,0 +1,38 @@
+{
+  "client": {
+    "archiveUrl": "https://wow.nyania.eu:8444/downloads/WoW-3.3.5.12340-enUS-client.zip",
+    "sha256": "fed612104085999e8875f077a5ed1e055aac7faaab413a33fed6a23bc2339732",
+    "bytes": 17674749792
+  },
+  "projectReforged": {
+    "version": "1.6.2",
+    "patchBase": "https://pub-0f05631d243e4046993fc02ca7be9542.r2.dev/Wrath%20of%20the%20Lich%20King/patches",
+    "patches": [
+      {"id":"A","name":"Characters & NPCs","file":"patch-A.mpq","bytes":2741796115,"sha256":"10057038884ca0a64c4f6e8c4e01cf08bb95221d022711feaee1c8c63a15a46e"},
+      {"id":"B","name":"Buildings","file":"patch-B.mpq","bytes":2040887040,"sha256":"dc87b154e0a726b252f6ac444644e6bcd61af2b502169a1b9ec398cf10baacbb"},
+      {"id":"C","name":"Creatures","file":"patch-C.mpq","bytes":2507501439,"sha256":"92790a8bf2101c7b9a40546cc4419a6c352a281252e320b5bc6edfab720cce86"},
+      {"id":"D","name":"Doodads","file":"patch-D.mpq","bytes":3320209984,"sha256":"94bdda99629bd2d34aa7a2aacc288e6a035c6a39b7804dd9f4eef3d224bb3685"},
+      {"id":"E","name":"Environment","file":"patch-E.mpq","bytes":2165242300,"sha256":"a53cad731fb38332946274d63796e4acfaf9b02475a4fcfe13eb2321ef9a364a"},
+      {"id":"G","name":"Gear & Weapons","file":"patch-G.mpq","bytes":3389940975,"sha256":"3e1f7ba35e8af63c75cf8729b811b117b87208a5c8fa4369104c13683d5c1bd8"},
+      {"id":"I","name":"Interface","file":"patch-I.mpq","bytes":433079988,"sha256":"df91e1f9bf00ba5cc6623a3925076ce0adadbfafd29675e920b2e0985de65c89"},
+      {"id":"M","name":"Maps & Loading Screens","file":"patch-M.mpq","bytes":2892452324,"sha256":"2c21a613ab01d84431a8bcb4c5e749ae2153035be8ddc5a967f4d58ae86de42d"},
+      {"id":"N","name":"Darker Nights","file":"patch-N.mpq","bytes":4157956,"sha256":"12172adc41540b67522cf3bd8abdeb9665a4647270fd2cdc99c84be43fa45362"},
+      {"id":"P","name":"Spell Effects","file":"patch-P.mpq","bytes":84762646,"sha256":"be180f2db40d362a5c689c9f882ffbe0b613df19c93f1dc3fcd3ca6f71d506dd"},
+      {"id":"S","name":"Sounds & Music","file":"patch-S.mpq","bytes":412728257,"sha256":"714ca7403876e10bb53cde8acf3184bf9c8a0698596bb855ddfc75eceb8205c6"},
+      {"id":"U","name":"Upright Orcs","file":"patch-U.mpq","bytes":34909503,"sha256":"aedea9310d88967bce9534c1527a5c5f2aa70ec3b0d29ad8e323b86a6176de90"}
+    ],
+    "dependencies": [
+      {"id":"luxvelum","name":"LuxVelum","kind":"zip","url":"https://github.com/Stormhand-dev/Luxvelum/releases/download/v1.4.0/Luxvelum-Win32.zip","bytes":6190374,"sha256":"b7c8ca10838f30508e5fcdfeda8a37b77e79cf72871c5c40708609545f3fecb7"},
+      {"id":"lexara-font","name":"Lexara HD Font","kind":"file","url":"https://github.com/Stormhand-dev/Lexara---HD-Font-Renderer-for-WoW-3.3.5/releases/download/1.0.3/dinput8.dll","bytes":783872,"sha256":"adc146433bb333f9c7ab968c024a953147962a8672c91d3f0fe44049e2b7e450","destination":"dinput8.dll"},
+      {"id":"lexara-skia","name":"Lexara Skia runtime","kind":"file","url":"https://github.com/Stormhand-dev/Lexara---HD-Font-Renderer-for-WoW-3.3.5/releases/download/1.0.3/skia.dll","bytes":2833920,"sha256":"ef23addd3f27c748f5ef07608da2c71c3551454debdcb8d4d40141b6e9a057d4","destination":"skia.dll"},
+      {"id":"light-shaders","name":"Additional light shaders","kind":"zip","url":"https://github.com/Raz0r1337/WoW-lights-patch-shader/releases/download/v1.0.0/patch-5.MPQ.zip","bytes":158452,"sha256":"6be3ca0eed6a47f5240c59760a997eeb6e724c58e509723b7b52fc559659f5ca"},
+      {"id":"patcher","name":"St0ny WoW EXE Patcher","kind":"zip","url":"https://github.com/Raz0r1337/St0nys-AIO-WoW-EXE-Patcher/releases/download/v2026.10.24.2/St0nys-AIO-WoW-EXE-Patcher-2026.10.24.2.zip","bytes":196141,"sha256":"6917f755793d40b8dd31068752b81548450f9b28db53e9ab3fb3151f7e1e49e1"}
+    ]
+  },
+  "addons": [
+    {"id":"dbm","name":"Deadly Boss Mods","url":"https://github.com/Zidras/DBM-Warmane/archive/6f2f76e7af6642befbb9ca74ff8a766595426b7b.zip","sha256":"c98d638239ce4cf84c544bea217abc8a5f027d00beb76e92801f9696ec932a27"},
+    {"id":"mapster","name":"Mapster","url":"https://raw.githubusercontent.com/NoM0Re/WoW-3.3.5a-Addons/063076727c9c20b005c2941708b0ed98f81e0977/src/Addons/Mapster.zip","sha256":"1e156122978f2d2dfbedad74efabd10ead289564025631c7c6ef7347105cbcbb"},
+    {"id":"bagnon","name":"Bagnon","url":"https://github.com/RichSteini/Bagnon-3.3.5/archive/27a08f89819311d772e7ec7a71a41eafb813f122.zip","sha256":"df46bdb4e5daab02ac1e08277c1fbced1570750129bd2794e5ece811c06ae561"},
+    {"id":"atlasloot","name":"AtlasLoot","url":"https://raw.githubusercontent.com/NoM0Re/WoW-3.3.5a-Addons/063076727c9c20b005c2941708b0ed98f81e0977/src/Addons/AtlasLoot.zip","sha256":"d08a47900105a841ac5e01b5aa32d104ec0ed49576f42d3039de12aadc02c174"}
+  ]
+}

@@ -594,15 +594,24 @@ struct VersionManager: Codable, Sendable {
     var currentVersionID: String
     var versions: [String: GameVersion]
 
-    static let defaultCurrentVersionID = "vanillasilicon"
+    static let defaultCurrentVersionID = "aniwow"
     static let genericD3D9TemplateID = "genericd3d9"
     static let defaultOrder = [
-        "vanillasilicon",
-        "burningsilicon",
-        "wrathsilicon"
+        "aniwow"
     ]
 
     static let defaultVersions: [String: GameVersion] = [
+        "aniwow": GameVersion(
+            id: "aniwow",
+            displayName: "AniWoW · 3.3.5a",
+            wowVersion: "3.3.5a",
+            executableName: "WoW.exe",
+            supportsVanillaTweaks: false,
+            supportsDLLLoading: true,
+            usesRosettaPatching: true,
+            optimizationLevel: .high,
+            settings: VersionSettings(autoDeleteWdb: true, enableLibSiliconPatch: true)
+        ),
         "vanillasilicon": GameVersion(
             id: "vanillasilicon",
             displayName: "VanillaSilicon (1.12.1)",
@@ -697,7 +706,9 @@ struct VersionManager: Codable, Sendable {
             }
         }
 
-        for (key, value) in versions where !seen.contains(key) {
+        let hiddenLegacyIDs = Set(["vanillasilicon", "burningsilicon", "wrathsilicon"])
+            .subtracting(Set([currentVersionID]))
+        for (key, value) in versions where !seen.contains(key) && !hiddenLegacyIDs.contains(key) {
             ordered.append(value)
         }
 

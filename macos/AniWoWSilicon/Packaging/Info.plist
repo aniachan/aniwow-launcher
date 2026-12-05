@@ -3,27 +3,27 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>WoWSilicon</string>
+	<string>AniWoW</string>
 	<key>CFBundleExecutable</key>
-	<string>WoWSilicon</string>
+	<string>AniWowLauncher</string>
 	<key>CFBundleIconFile</key>
-	<string>turtle</string>
+	<string>aniwow</string>
 	<key>CFBundleIconFiles</key>
 	<array>
-		<string>turtle</string>
+		<string>aniwow</string>
 	</array>
 	<key>CFBundleIdentifier</key>
-	<string>com.wowsilicon.swift</string>
+	<string>eu.nyania.aniwow.launcher</string>
 	<key>CFBundleName</key>
-	<string>WoWSilicon</string>
+	<string>AniWoW</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>3.2.2</string>
+	<string>2.7.0</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>30202</string>
+	<string>20700</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.games</string>
 	<key>LSMinimumSystemVersion</key>
@@ -31,8 +31,8 @@
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://wowsilicon.github.io/appcast.xml</string>
+	<string>https://wow.nyania.eu:8444/downloads/macos-appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>KAU42Mn11WBoZMPfk8Elr1jdmUba6oEBaTaPVykn/zk=</string>
+	<string>2HD+1DSTNho33TZYcw71uEmeYMdhuUf/IIuFKvtgpdU=</string>
 </dict>
 </plist>

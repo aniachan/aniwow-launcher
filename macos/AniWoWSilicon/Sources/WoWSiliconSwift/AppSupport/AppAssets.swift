@@ -1,9 +1,9 @@
 import AppKit
 import Foundation
 
-let windowWidth: CGFloat = 650
-let windowHeight: CGFloat = 600
-let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.5.0"
+let windowWidth: CGFloat = 760
+let windowHeight: CGFloat = 620
+let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.7.0"
 
 private let resourceBundle: Bundle? = {
     let bundleName = "WoWSilicon-swift_WoWSiliconSwift"
@@ -14,27 +14,27 @@ private let resourceBundle: Bundle? = {
 }()
 
 func turtleIconImage() -> NSImage? {
-    if let url = Bundle.main.url(forResource: "turtle", withExtension: "icns"),
+    if let url = Bundle.main.url(forResource: "aniwow", withExtension: "icns"),
        let image = NSImage(contentsOf: url) {
         return image
     }
-    if let url = Bundle.main.url(forResource: "turtlesilicon_icon", withExtension: "png", subdirectory: "Icons"),
+    if let url = Bundle.main.url(forResource: "aniwow-icon", withExtension: "png", subdirectory: "Icons"),
        let image = NSImage(contentsOf: url) {
         return image
     }
-    if let url = Bundle.main.url(forResource: "turtlesilicon_icon", withExtension: "png"),
+    if let url = Bundle.main.url(forResource: "aniwow-icon", withExtension: "png"),
        let image = NSImage(contentsOf: url) {
         return image
     }
-    if let url = resourceBundle?.url(forResource: "turtlesilicon_icon", withExtension: "png", subdirectory: "Icons"),
+    if let url = resourceBundle?.url(forResource: "aniwow-icon", withExtension: "png", subdirectory: "Icons"),
        let image = NSImage(contentsOf: url) {
         return image
     }
-    if let url = resourceBundle?.url(forResource: "turtlesilicon_icon", withExtension: "png"),
+    if let url = resourceBundle?.url(forResource: "aniwow-icon", withExtension: "png"),
        let image = NSImage(contentsOf: url) {
         return image
     }
-    if let image = NSImage(named: "turtlesilicon_icon") ?? NSImage(named: "turtle") {
+    if let image = NSImage(named: "aniwow-icon") ?? NSImage(named: "aniwow") {
         return image
     }
     if #available(macOS 11.0, *) {
@@ -47,4 +47,19 @@ func turtleIconImage() -> NSImage? {
 
 func iconImage(for _: String) -> NSImage? {
     turtleIconImage()
+}
+
+func aniWowHeroImage() -> NSImage? {
+    let urls = [
+        Bundle.main.url(forResource: "aniwow-hero", withExtension: "png", subdirectory: "Icons"),
+        Bundle.main.url(forResource: "aniwow-hero", withExtension: "png"),
+        resourceBundle?.url(forResource: "aniwow-hero", withExtension: "png", subdirectory: "Icons"),
+        resourceBundle?.url(forResource: "aniwow-hero", withExtension: "png")
+    ]
+    for url in urls {
+        if let url, let image = NSImage(contentsOf: url) {
+            return image
+        }
+    }
+    return nil
 }

@@ -7,7 +7,7 @@ final class GameLaunchCoordinatorTests: XCTestCase {
         let version = try XCTUnwrap(VersionManager.defaultVersions[VersionManager.defaultCurrentVersionID])
         let coordinator = GameLaunchCoordinator(
             processCountProvider: { 2 },
-            gameLauncher: { _ in XCTFail("Preflight must not launch while Wine is running") }
+            gameLauncher: { _, _ in XCTFail("Preflight must not launch while Wine is running") }
         )
 
         let result = await coordinator.prepareLaunch(version: version, isAudioBusy: { false })
@@ -27,7 +27,7 @@ final class GameLaunchCoordinatorTests: XCTestCase {
         let launches = LaunchCounter()
         let coordinator = GameLaunchCoordinator(
             processCountProvider: { 0 },
-            gameLauncher: { _ in await launches.increment() }
+            gameLauncher: { _, _ in await launches.increment() }
         )
 
         let preflight = await coordinator.prepareLaunch(version: version, isAudioBusy: { false })
@@ -36,7 +36,7 @@ final class GameLaunchCoordinatorTests: XCTestCase {
         }
         XCTAssertEqual(processCount, 0)
 
-        let outcome = await coordinator.launchPrepared(version)
+        let outcome = await coordinator.launchPrepared(version, credentials: nil)
         guard case .started = outcome else {
             return XCTFail("Expected a successful launch")
         }
@@ -47,10 +47,10 @@ final class GameLaunchCoordinatorTests: XCTestCase {
     func testLaunchErrorsBecomePresentationOutcomes() async throws {
         let version = try XCTUnwrap(VersionManager.defaultVersions[VersionManager.defaultCurrentVersionID])
         let coordinator = GameLaunchCoordinator(
-            gameLauncher: { _ in throw LaunchServiceError.versionMismatch("base", "tweaked") }
+            gameLauncher: { _, _ in throw LaunchServiceError.versionMismatch("base", "tweaked") }
         )
 
-        let outcome = await coordinator.launchPrepared(version)
+        let outcome = await coordinator.launchPrepared(version, credentials: nil)
         guard case .versionMismatch(let base, let tweaked) = outcome else {
             return XCTFail("Expected a version mismatch outcome")
         }

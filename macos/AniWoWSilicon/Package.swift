@@ -10,7 +10,7 @@ let package = Package(
     ],
     products: [
         .executable(
-            name: "WoWSilicon",
+            name: "AniWowLauncher",
             targets: ["WoWSiliconSwift"]
         )
     ],
@@ -26,7 +26,8 @@ let package = Package(
             path: "Sources",
             resources: [
                 .copy("WoWSiliconSwift/Resources/Icons"),
-                .copy("WoWSiliconSwift/Resources/Patching")
+                .copy("WoWSiliconSwift/Resources/Patching"),
+                .copy("WoWSiliconSwift/Resources/AniWow")
             ],
             linkerSettings: [
                 .linkedFramework("AppKit"),

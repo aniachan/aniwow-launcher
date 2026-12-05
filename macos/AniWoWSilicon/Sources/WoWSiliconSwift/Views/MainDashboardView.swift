@@ -5,6 +5,7 @@ struct MainDashboardView: View {
     @ObservedObject var viewModel: MainDashboardViewModel
     @ObservedObject var wineMigration: WineMigrationViewModel
     @State private var showOptionsSheet = false
+    @State private var showAniWowSetup = false
     @State private var showPatchAlert = false
     @State private var patchAlertTitle = "Patching"
     @State private var patchAlertMessage = ""
@@ -72,6 +73,7 @@ struct MainDashboardView: View {
                 BottomBarView(
                     supportsAddons: viewModel.supportsAddons,
                     supportsMods: viewModel.supportsMods,
+                    onAniWow: { showAniWowSetup = true },
                     onOptions: { showOptionsSheet = true },
                     onTroubleshooting: {
                         troubleshootingViewModel = TroubleshootingViewModel(
@@ -110,6 +112,11 @@ struct MainDashboardView: View {
             )
             .frame(width: 780, height: 540)
         }
+        .sheet(isPresented: $showAniWowSetup) {
+            AniWowSetupView(viewModel: viewModel) {
+                showAniWowSetup = false
+            }
+        }
         .alert(patchAlertTitle, isPresented: $showPatchAlert) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -138,7 +145,7 @@ struct MainDashboardView: View {
                 viewModel.handleMigration(migrate: true)
             }
         } message: {
-            Text("A previous TurtleSilicon installation was detected. Would you like to migrate your settings to WoWSilicon?")
+            Text("A previous TurtleSilicon installation was detected. Would you like to migrate your settings to AniWoW?")
         }
         .alert("Copy Existing Wine Bottle?", isPresented: $viewModel.shouldShowWineBottleMigrationPrompt) {
             Button("Start Fresh", role: .cancel) {
@@ -148,7 +155,7 @@ struct MainDashboardView: View {
                 viewModel.handleWineBottleMigration(copyLegacyBottle: true)
             }
         } message: {
-            Text("An existing ~/.wine bottle was found. WoWSilicon can copy it to ~/WoWSilicon. The original bottle will be kept, so other Wine applications can continue using it.")
+            Text("An existing ~/.wine bottle was found. AniWoW can copy it to ~/AniWoW. The original bottle will be kept, so other Wine applications can continue using it.")
         }
         .alert("Share Anonymous Stats?", isPresented: $viewModel.shouldShowTelemetryConsentPrompt) {
             Button("No Thanks", role: .cancel) {
@@ -158,7 +165,7 @@ struct MainDashboardView: View {
                 viewModel.handleTelemetryConsent(accepted: true)
             }
         } message: {
-            Text("Help us show anonymous WoWSilicon usage stats, like how many people use the launcher, which WoW versions are used, macOS version, renderer, x87 translation, and configured realmlist server. We do not collect your IP address, username, account name, character name, file paths, or hardware identifiers.")
+            Text("AniWoW inherits anonymous runtime diagnostics from WoWSilicon. No account name, character name, path, password, or Discord identity is collected.")
         }
         .alert("Rosetta 2 Required", isPresented: $viewModel.shouldShowRosettaInstallPrompt) {
             Button("Not Now", role: .cancel) {
@@ -168,7 +175,7 @@ struct MainDashboardView: View {
                 viewModel.handleRosettaInstallPrompt(install: true)
             }
         } message: {
-            Text("Rosetta 2 is not installed. WoWSilicon needs it to run Intel components on Apple silicon. Install it before launching a game.")
+            Text("Rosetta 2 is not installed. AniWoW needs it to run the 32-bit WotLK client on Apple Silicon.")
         }
         .alert("Apply vanilla-tweaks?", isPresented: $vanillaTweaksAlert) {
             Button("Cancel", role: .cancel) {
@@ -178,7 +185,7 @@ struct MainDashboardView: View {
                 viewModel.handleVanillaTweaksConfirmation(apply: true)
             }
         } message: {
-            Text("WoW_tweaked.exe was not found. WoWSilicon can run vanilla-tweaks automatically before launching. Proceed?")
+            Text("WoW_tweaked.exe was not found. AniWoW can run vanilla-tweaks automatically before launching. Proceed?")
         }
         .alert("Build mismatch detected", isPresented: $versionMismatchAlert) {
             Button("Cancel", role: .cancel) {
@@ -624,6 +631,7 @@ struct PatchRow: View {
 struct BottomBarView: View {
     let supportsAddons: Bool
     let supportsMods: Bool
+    let onAniWow: () -> Void
     let onOptions: () -> Void
     let onTroubleshooting: () -> Void
     let onAddons: () -> Void
@@ -634,6 +642,7 @@ struct BottomBarView: View {
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             HStack(spacing: 12) {
+                BottomActionButton(title: "AniWoW Setup", action: onAniWow)
                 BottomActionButton(title: "Options", action: onOptions)
                 BottomActionButton(title: "Troubleshooting", action: onTroubleshooting)
                 BottomActionButton(title: "Addons", action: onAddons, disabled: !supportsAddons)
@@ -714,14 +723,12 @@ private struct AddVersionSheet: View {
     let onCancel: () -> Void
 
     private let baseOptions: [(id: String, label: String)] = [
-        ("vanillasilicon", "VanillaSilicon (1.12.1)"),
-        ("burningsilicon", "BurningSilicon (2.4.3)"),
-        ("wrathsilicon", "WrathSilicon (3.3.5a)"),
+        ("aniwow", "AniWoW (3.3.5a)"),
         (VersionManager.genericD3D9TemplateID, "Non-WoW game (32-bit D3D9)")
     ]
 
     @State private var customName: String = ""
-    @State private var selectedBaseID: String = "vanillasilicon"
+    @State private var selectedBaseID: String = "aniwow"
     @State private var useLauncher: Bool = false
 
     var body: some View {

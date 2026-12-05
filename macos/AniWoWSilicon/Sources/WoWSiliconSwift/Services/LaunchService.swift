@@ -104,7 +104,7 @@ final class LaunchService: @unchecked Sendable {
 
     private init() {}
 
-    func launch(version: GameVersion) async throws {
+    func launch(version: GameVersion, credentials: AniWowCredentials?) async throws {
         try Task.checkCancellation()
         let preparation = Task.detached(priority: .userInitiated) { [self] in
             try Task.checkCancellation()
@@ -129,7 +129,7 @@ final class LaunchService: @unchecked Sendable {
 
             try Task.checkCancellation()
             let result = try LaunchPerformance.measure("Launch Artifact Preparation") {
-                try prepareLaunchArtifacts(for: version)
+                try prepareLaunchArtifacts(for: version, credentials: credentials)
             }
 
             try Task.checkCancellation()
@@ -177,6 +177,7 @@ final class LaunchService: @unchecked Sendable {
 
     private func prepareLaunchArtifacts(
         for version: GameVersion,
+        credentials: AniWowCredentials?,
         performPrelaunchActions: Bool = true
     ) throws -> LaunchConfiguration {
         let trimmedGame = version.gamePath.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -258,7 +259,8 @@ final class LaunchService: @unchecked Sendable {
             x87Runtime: x87Runtime,
             wowURL: wowExecutableURL,
             wineExecutablePath: wineExecutableURL.path,
-            settings: version.settings
+            settings: version.settings,
+            credentials: credentials
         )
 
         return LaunchConfiguration(
@@ -274,6 +276,7 @@ final class LaunchService: @unchecked Sendable {
     func shortcutShellScript(for version: GameVersion) throws -> String {
         let configuration = try prepareLaunchArtifacts(
             for: version,
+            credentials: nil,
             performPrelaunchActions: false
         )
 
@@ -456,7 +459,14 @@ final class LaunchService: @unchecked Sendable {
             + "(exit $_wowsilicon_status)"
     }
 
-    private func makeShellCommand(gameURL: URL, x87Runtime: BundledX87Runtime.ResolvedRuntime?, wowURL: URL, wineExecutablePath: String, settings: VersionSettings) -> String {
+    private func makeShellCommand(
+        gameURL: URL,
+        x87Runtime: BundledX87Runtime.ResolvedRuntime?,
+        wowURL: URL,
+        wineExecutablePath: String,
+        settings: VersionSettings,
+        credentials: AniWowCredentials?
+    ) -> String {
         let game = shellQuote(gameURL.path)
         let wow = shellQuote(wowURL.path)
         let wine = shellQuote(wineExecutablePath)
@@ -476,12 +486,20 @@ final class LaunchService: @unchecked Sendable {
         let baseEnv = "\(winePrefix) DYLD_LIBRARY_PATH=\(dyldLibraryPath)\(vulkanDriver) WINE_LARGE_ADDRESS_AWARE=1 WINEDLLOVERRIDES=\(shellQuote(dllOverride))\(outputDeviceOverride)\(inputDeviceOverride) WOWSILICON_SPATIAL_AUDIO_MODE=\(spatialAudioMode) WOWSILICON_NORMALIZE_AUDIO=\(normalizeAudio) MTL_HUD_ENABLED=\(mtlValue) MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS=1 DXVK_ASYNC=1"
         let custom = BundledWineRuntime.shellEnvironmentAssignments(settings.environmentVariables)
         let envPart = custom.isEmpty ? baseEnv : "\(custom) \(baseEnv)"
+        let loginArguments: String
+        if let credentials,
+           !credentials.username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !credentials.password.isEmpty {
+            loginArguments = " -login \(shellQuote(credentials.username)) -password \(shellQuote(credentials.password))"
+        } else {
+            loginArguments = ""
+        }
 
         if let x87Runtime {
             let binary = shellQuote(x87Runtime.executableURL.path)
-            return "cd \(game) && \(x87Runtime.wineEnvironmentKey)=\(binary) \(envPart) \(wine) \(wow)"
+            return "cd \(game) && \(x87Runtime.wineEnvironmentKey)=\(binary) \(envPart) \(wine) \(wow)\(loginArguments)"
         } else {
-            return "cd \(game) && \(envPart) \(wine) \(wow)"
+            return "cd \(game) && \(envPart) \(wine) \(wow)\(loginArguments)"
         }
     }
 
