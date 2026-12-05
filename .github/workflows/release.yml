@@ -69,7 +69,17 @@ jobs:
 
       - name: Test AniWoW Mac launcher
         working-directory: macos/AniWoWSilicon
+        env:
+          ANIWOW_UI_SNAPSHOT: ${{ github.workspace }}/macos/AniWoWSilicon/artifacts/aniwow-main-1020x680.png
         run: swift test
+
+      - name: Upload macOS layout snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aniwow-macos-layout-${{ github.run_id }}
+          path: macos/AniWoWSilicon/artifacts/aniwow-main-1020x680.png
+          if-no-files-found: error
 
       - name: Build signed AniWoW Mac appcast
         working-directory: macos/AniWoWSilicon
