@@ -716,6 +716,7 @@ final class MainDashboardViewModel: ObservableObject {
 
     func downloadAniWowClient() {
         guard !isAniWowBusy else { return }
+        AniWowInstallLog.write("Client download requested")
         isAniWowBusy = true
         aniWowProgress = 0
         aniWowStatus = "Installing the client in ~/Applications/AniWoW/Client..."
@@ -735,8 +736,10 @@ final class MainDashboardViewModel: ObservableObject {
                     self.aniWowProgress = 100
                     self.aniWowStatus = "AniWoW client downloaded and verified. Install the Project Reforged extras."
                     self.isAniWowBusy = false
+                    AniWowInstallLog.write("Client download completed", client.path)
                 }
             } catch {
+                AniWowInstallLog.write("Client download failed", error.localizedDescription)
                 await MainActor.run {
                     self.aniWowStatus = "Client download failed: \(error.localizedDescription)"
                     self.isAniWowBusy = false

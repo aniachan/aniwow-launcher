@@ -14,6 +14,52 @@ final class AniWowLayoutSnapshotTests: XCTestCase {
         )
     }
 
+    func testMainDashboardInsideRealMacWindow() throws {
+        _ = NSApplication.shared
+        let viewModel = MainDashboardViewModel.preview
+        let root = MainDashboardView(
+            viewModel: viewModel,
+            wineMigration: viewModel.wineMigration
+        )
+        .environment(\.colorScheme, .dark)
+
+        let hostingView = NSHostingView(rootView: root)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: windowWidth, height: windowHeight),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = hostingView
+        window.setContentSize(NSSize(width: windowWidth, height: windowHeight))
+        window.contentMinSize = NSSize(width: minimumWindowWidth, height: minimumWindowHeight)
+        window.orderFrontRegardless()
+        hostingView.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+
+        XCTAssertEqual(window.contentLayoutRect.width, windowWidth, accuracy: 1)
+        XCTAssertEqual(window.contentLayoutRect.height, windowHeight, accuracy: 1)
+        XCTAssertLessThanOrEqual(hostingView.fittingSize.width, windowWidth + 1)
+        XCTAssertLessThanOrEqual(hostingView.fittingSize.height, windowHeight + 1)
+
+        let bounds = hostingView.bounds
+        let bitmap = try XCTUnwrap(hostingView.bitmapImageRepForCachingDisplay(in: bounds))
+        hostingView.cacheDisplay(in: bounds, to: bitmap)
+        let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        let basePath = ProcessInfo.processInfo.environment["ANIWOW_UI_SNAPSHOT"]
+            ?? FileManager.default.temporaryDirectory
+                .appendingPathComponent("aniwow-main.png").path
+        let output = URL(fileURLWithPath: basePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("aniwow-real-window.png")
+        try FileManager.default.createDirectory(
+            at: output.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try data.write(to: output, options: .atomic)
+        window.close()
+    }
+
     private func render(width: CGFloat, height: CGFloat, name: String) throws {
         let viewModel = MainDashboardViewModel.preview
         let content = MainDashboardView(
