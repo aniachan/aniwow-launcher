@@ -5,6 +5,12 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Mac launcher version for validation builds (for example 2.7.0)"
+        required: true
+        default: "2.7.0"
+        type: string
 
 permissions:
   contents: write
@@ -68,12 +74,15 @@ jobs:
       - name: Build signed AniWoW Mac appcast
         working-directory: macos/AniWoWSilicon
         env:
-          VERSION: ${{ github.ref_name }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
           DOWNLOAD_URL_PREFIX: https://wow.nyania.eu:8444/downloads/
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${{ inputs.version }}"
+          fi
           build_number="$(tools/release/version_to_build_number.sh "$version")"
           tools/release/set_version.sh "$version" "$build_number"
           make appcast VERSION="$version" BUILD_NUMBER="$build_number" CODESIGN_IDENTITY="-" \
