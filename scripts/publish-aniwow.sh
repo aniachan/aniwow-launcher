@@ -55,7 +55,17 @@ publish_rid() {
         exit 1
     }
     if [[ "$rid" == "linux-x64" ]]; then
-        stormlib="${STORMLIB_PATH:-/usr/lib/x86_64-linux-gnu/libstorm.so.9}"
+        stormlib="${STORMLIB_PATH:-}"
+        if [[ -z "$stormlib" ]]; then
+            for candidate in \
+                /usr/lib/x86_64-linux-gnu/libstorm.so.9 \
+                /usr/lib/libstorm.so.9; do
+                if [[ -f "$candidate" ]]; then
+                    stormlib="$candidate"
+                    break
+                fi
+            done
+        fi
         [[ -f "$stormlib" ]] || {
             echo "ERROR: StormLib is missing; set STORMLIB_PATH to libstorm.so.9." >&2
             exit 1
