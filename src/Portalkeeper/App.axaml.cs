@@ -17,9 +17,17 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
+            var updateWindow = new UpdateWindow();
+            desktop.MainWindow = updateWindow;
+            updateWindow.ContinueToLauncher += (_, _) =>
             {
-                DataContext = new MainViewModel(),
+                var mainWindow = new MainWindow
+                {
+                    DataContext = new MainViewModel()
+                };
+                desktop.MainWindow = mainWindow;
+                mainWindow.Show();
+                updateWindow.Close();
             };
         }
 
