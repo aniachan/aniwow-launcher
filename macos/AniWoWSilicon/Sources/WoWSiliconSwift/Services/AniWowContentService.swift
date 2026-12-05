@@ -167,6 +167,7 @@ final class AniWowContentService: @unchecked Sendable {
             var completedBytes = Int64(0)
             for patch in manifest.projectReforged.patches {
                 try Task.checkCancellation()
+                let completedAtStart = completedBytes
                 let encoded = patch.file.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? patch.file
                 let url = manifest.projectReforged.patchBase + "/" + encoded
                 let destination = dataDirectory.appendingPathComponent(patch.file)
@@ -176,7 +177,7 @@ final class AniWowContentService: @unchecked Sendable {
                     expectedBytes: patch.bytes,
                     expectedSha256: patch.sha256,
                     progress: { fraction, status in
-                        let current = Double(completedBytes) + Double(patch.bytes) * fraction
+                        let current = Double(completedAtStart) + Double(patch.bytes) * fraction
                         progress(.init(
                             percent: current * 88 / Double(max(totalBytes, 1)),
                             status: "\(patch.name): \(status)"
