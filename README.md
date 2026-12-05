@@ -5,6 +5,14 @@ for the AniWoW Wrath of the Lich King 3.3.5a realm. It is adapted from the
 MIT-licensed Portalkeeper project and keeps its client validation, realm
 configuration, addon management and hash-checked patch installation.
 
+Apple Silicon Macs use a separate native app derived from the GPLv3
+[WoWSilicon](https://github.com/WoWSilicon/WoWSilicon) project. WoW 3.3.5a is
+a 32-bit Windows client, so the Mac app bundles WoWSilicon's Wine,
+RosettaX87 and D9VK/Metal runtime rather than relying on stock Rosetta alone.
+It includes AniWoW branding, resumable client download, macOS Keychain login,
+Project Reforged content and the same optional addon selection. The source is
+under `macos/AniWoWSilicon` and retains its GPLv3 license.
+
 The fixed-size launcher uses one main card and a guided three-stage flow:
 **Account**, **Client**, then **Play**. Progress, install actions and repair are
 shown in context rather than spread across separate dashboard cards.
@@ -59,6 +67,16 @@ Use `linux` or `all` for the native Linux build. Windows packages are
 self-contained and require no separate .NET installation. The included
 `config/aniwow.realm.conf` carries the public AniWoW realm and client archive
 metadata.
+
+The Apple Silicon app is built only on macOS:
+
+```bash
+cd macos/AniWoWSilicon
+make dmg
+```
+
+Release CI restores the pinned WoWSilicon Wine runtime, runs the Swift test
+suite and produces a signed Sparkle appcast alongside the `.dmg`.
 
 ## Security and ownership
 

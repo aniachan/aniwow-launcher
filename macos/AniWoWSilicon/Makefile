@@ -98,6 +98,9 @@ bundle: build validate_wine_runtime audio_helper
 	@cp -R "$(WINE_RUNTIME_DIR)/." "$(APP_BUNDLE)/Contents/Resources/Wine/"
 	@mkdir -p "$(APP_BUNDLE)/Contents/Resources/Audio"
 	@cp "$(AUDIO_HELPER)" "$(APP_BUNDLE)/Contents/Resources/Audio/"
+	@cp LICENSE "$(APP_BUNDLE)/Contents/Resources/ANIWOW-GPLv3-LICENSE.txt"
+	@cp ../../THIRD_PARTY_NOTICES.md "$(APP_BUNDLE)/Contents/Resources/ANIWOW-THIRD-PARTY-NOTICES.md"
+	@cp ../../README.md "$(APP_BUNDLE)/Contents/Resources/ANIWOW-README.md"
 	@find "$(APP_BUNDLE)/Contents/Resources/Wine" -name '.DS_Store' -delete
 	@cp "$(APP_ICON)" "$(APP_BUNDLE)/Contents/Resources/aniwow.icns"
 	@xattr -cr "$(APP_BUNDLE)"
