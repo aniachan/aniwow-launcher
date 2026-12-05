@@ -139,7 +139,7 @@ final class TroubleshootingServiceTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: home) }
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
 
-        let missingBottle = home.appendingPathComponent("WoWSilicon", isDirectory: true)
+        let missingBottle = home.appendingPathComponent("AniWoW", isDirectory: true)
         XCTAssertThrowsError(try TroubleshootingService.deleteWineBottle(
             bottleURL: missingBottle,
             homeDirectory: home

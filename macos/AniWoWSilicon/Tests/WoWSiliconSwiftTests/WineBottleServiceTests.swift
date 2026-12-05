@@ -6,7 +6,7 @@ final class WineBottleServiceTests: XCTestCase {
         let home = URL(fileURLWithPath: "/Users/tester", isDirectory: true)
         XCTAssertEqual(
             WineBottleService.defaultBottleURL(homeDirectory: home).path,
-            "/Users/tester/WoWSilicon"
+            "/Users/tester/AniWoW"
         )
         XCTAssertEqual(
             WineBottleService.currentBottleURL(
