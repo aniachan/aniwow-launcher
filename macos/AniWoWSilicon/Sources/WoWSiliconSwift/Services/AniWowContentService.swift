@@ -356,12 +356,14 @@ final class AniWowContentService: @unchecked Sendable {
         expectedSha256: String,
         progress: @escaping @Sendable (Double, String) -> Void
     ) throws {
+        print("ANIWOW_DOWNLOAD_STEP 1")
         if fileManager.fileExists(atPath: destination.path),
            try sha256(destination) == expectedSha256.lowercased() {
             progress(1, "Verified")
             return
         }
 
+        print("ANIWOW_DOWNLOAD_STEP 2")
         try fileManager.createDirectory(
             at: destination.deletingLastPathComponent(),
             withIntermediateDirectories: true
@@ -377,6 +379,7 @@ final class AniWowContentService: @unchecked Sendable {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
         let progressFile = destination.appendingPathExtension("progress")
         try? fileManager.removeItem(at: progressFile)
+        print("ANIWOW_DOWNLOAD_STEP 3")
         process.arguments = [
             "--location", "--fail", "--retry", "3", "--retry-delay", "2",
             "--continue-at", "-", "--progress-bar", "--stderr", progressFile.path,
@@ -391,6 +394,7 @@ final class AniWowContentService: @unchecked Sendable {
             forWritingTo: URL(fileURLWithPath: "/dev/null")
         )
         try process.run()
+        print("ANIWOW_DOWNLOAD_STEP 4")
 
         while process.isRunning {
             Thread.sleep(forTimeInterval: 0.25)
@@ -399,7 +403,9 @@ final class AniWowContentService: @unchecked Sendable {
                 progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
             }
         }
+        print("ANIWOW_DOWNLOAD_STEP 5")
         process.waitUntilExit()
+        print("ANIWOW_DOWNLOAD_STEP 6")
         if let text = readProgressTail(progressFile),
            let percentage = parsePercentage(text) {
             progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
@@ -411,19 +417,23 @@ final class AniWowContentService: @unchecked Sendable {
             )
         }
 
+        print("ANIWOW_DOWNLOAD_STEP 7")
         if expectedBytes > 0 {
             let size = try fileManager.attributesOfItem(atPath: partial.path)[.size] as? NSNumber
             guard size?.int64Value == expectedBytes else {
                 throw AniWowContentError.downloadFailed("Downloaded size does not match for \(destination.lastPathComponent).")
             }
         }
+        print("ANIWOW_DOWNLOAD_STEP 8")
         guard try sha256(partial) == expectedSha256.lowercased() else {
             throw AniWowContentError.verificationFailed(destination.lastPathComponent)
         }
+        print("ANIWOW_DOWNLOAD_STEP 9")
         if fileManager.fileExists(atPath: destination.path) {
             try fileManager.removeItem(at: destination)
         }
         try fileManager.moveItem(at: partial, to: destination)
+        print("ANIWOW_DOWNLOAD_STEP 10")
         progress(1, "Verified")
     }
 
