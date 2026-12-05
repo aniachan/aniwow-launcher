@@ -85,6 +85,10 @@ jobs:
           fi
           build_number="$(tools/release/version_to_build_number.sh "$version")"
           tools/release/set_version.sh "$version" "$build_number"
+          notes="docs/releases/$version.md"
+          if [[ -f "$notes" ]]; then
+            export RELEASE_NOTES_FILE="$notes"
+          fi
           make appcast VERSION="$version" BUILD_NUMBER="$build_number" CODESIGN_IDENTITY="-" \
             DOWNLOAD_URL_PREFIX="https://wow.nyania.eu:8444/downloads/"
 
