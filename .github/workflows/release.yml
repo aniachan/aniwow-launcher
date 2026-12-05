@@ -59,7 +59,7 @@ jobs:
 
       - name: Restore and validate Wine runtime
         working-directory: macos/AniWoWSilicon
-        run: tools/wine-runtime/restore.sh --runtime "$GITHUB_WORKSPACE/macos/AniWoWSilicon/.wine-runtime"
+        run: tools/wine-runtime/restore.sh --repository WoWSilicon/WoWSilicon --runtime "$GITHUB_WORKSPACE/macos/AniWoWSilicon/.wine-runtime"
 
       - name: Test AniWoW Mac launcher
         working-directory: macos/AniWoWSilicon
