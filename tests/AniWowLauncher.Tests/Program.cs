@@ -146,6 +146,28 @@ static async Task TestLauncherUpdateManifestAsync()
     Assert(available.PackageUri.AbsolutePath.EndsWith("/downloads/AniWoW-Launcher.zip", StringComparison.Ordinal),
         "Launcher package URL was not resolved beside the manifest.");
     Assert(await updater.CheckAsync("2.2.0") is null, "Current launcher was offered as an update.");
+
+    const string platformManifest = """
+        {
+          "version": "2.6.1",
+          "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "launcherFile": "AniWoW-Launcher.zip",
+          "launcherFiles": {
+            "linux-x64": {
+              "file": "AniWoW-Launcher-linux-x64.zip",
+              "sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+            }
+          }
+        }
+        """;
+    var platformUpdater = new LauncherUpdateService(new HttpClient(new FixedHandler(
+        System.Text.Encoding.UTF8.GetBytes(platformManifest))));
+    var platformRelease = await platformUpdater.CheckAsync("2.6.0");
+    Assert(platformRelease is not null, "Platform launcher manifest was not detected.");
+    Assert(platformRelease!.FileName == "AniWoW-Launcher-linux-x64.zip",
+        "Linux launcher update did not select the Linux package.");
+    Assert(platformRelease.Sha256 == new string('b', 64),
+        "Linux launcher update did not use the platform SHA-256.");
 }
 
 static void TestLauncherDirectoryReplacement(string root)

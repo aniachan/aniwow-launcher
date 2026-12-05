@@ -56,6 +56,20 @@ public sealed class LauncherUpdateService
             : "AniWoW-Launcher.zip";
         fileName ??= "AniWoW-Launcher.zip";
 
+        var platform = OperatingSystem.IsWindows() ? "win-x64" : "linux-x64";
+        if (root.TryGetProperty("launcherFiles", out var files) &&
+            files.ValueKind == JsonValueKind.Object &&
+            files.TryGetProperty(platform, out var platformPackage) &&
+            platformPackage.ValueKind == JsonValueKind.Object)
+        {
+            fileName = platformPackage.TryGetProperty("file", out var platformFile)
+                ? platformFile.GetString() ?? fileName
+                : fileName;
+            sha256 = platformPackage.TryGetProperty("sha256", out var platformHash)
+                ? platformHash.GetString() ?? sha256
+                : sha256;
+        }
+
         if (RealmConfigurationService.CompareVersions(version, installedVersion) <= 0)
             return null;
         if (sha256.Length != 64 || !sha256.All(Uri.IsHexDigit))
