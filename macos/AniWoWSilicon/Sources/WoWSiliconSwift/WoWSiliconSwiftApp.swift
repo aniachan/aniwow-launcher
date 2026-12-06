@@ -11,7 +11,8 @@ struct WoWSiliconSwiftApp: App {
     var body: some Scene {
         Window("AniWoW", id: "main") {
             MainDashboardView(viewModel: viewModel, wineMigration: viewModel.wineMigration)
-                .frame(width: windowWidth, height: windowHeight)
+                .frame(minWidth: 850, minHeight: 500)
+                .preferredColorScheme(.dark)
                 .background(WindowConfigurator(
                     title: "AniWoW Launcher v\(appVersion)",
                     width: windowWidth,
@@ -25,7 +26,7 @@ struct WoWSiliconSwiftApp: App {
                 }
         }
         .defaultSize(width: windowWidth, height: windowHeight)
-        .windowResizability(.contentSize)
+        .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unifiedCompact)
         .windowStyle(.hiddenTitleBar)
         .commands {

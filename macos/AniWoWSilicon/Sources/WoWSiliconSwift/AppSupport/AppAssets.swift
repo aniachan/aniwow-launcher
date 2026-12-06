@@ -1,17 +1,28 @@
 import AppKit
 import Foundation
 
-let windowWidth: CGFloat = 960
-let windowHeight: CGFloat = 660
-let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.7.0"
+let windowWidth: CGFloat = 1000
+let windowHeight: CGFloat = 560
+let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.8.0"
 
-private let resourceBundle: Bundle? = {
-    let bundleName = "WoWSilicon-swift_WoWSiliconSwift"
-    if let url = Bundle.main.url(forResource: bundleName, withExtension: "bundle") {
-        return Bundle(url: url)
+// SwiftPM's generated Bundle.module traps when its build-time path is gone.
+// Resolve both the packaged Resources directory and a CLI build without trapping.
+private final class AniWowBundleAnchor {}
+
+func aniWowResourceBundle(in bundle: Bundle = .main) -> Bundle? {
+    let name = "WoWSilicon-swift_WoWSiliconSwift.bundle"
+    var candidates = [
+        bundle.resourceURL?.appendingPathComponent(name),
+        bundle.bundleURL.appendingPathComponent(name),
+        bundle.executableURL?.deletingLastPathComponent().appendingPathComponent(name)
+    ]
+    if bundle == .main {
+        candidates.append(Bundle(for: AniWowBundleAnchor.self).bundleURL.deletingLastPathComponent().appendingPathComponent(name))
     }
-    return nil
-}()
+    return candidates.compactMap { $0.flatMap(Bundle.init(url:)) }.first
+}
+
+private let resourceBundle = aniWowResourceBundle()
 
 func turtleIconImage() -> NSImage? {
     if let url = Bundle.main.url(forResource: "aniwow", withExtension: "icns"),
@@ -62,4 +73,19 @@ func aniWowHeroImage() -> NSImage? {
         }
     }
     return nil
+}
+
+func aniWowLauncherBackdrop() -> NSImage? {
+    guard let url = resourceBundle?.url(forResource: "launcher-backdrop", withExtension: "png", subdirectory: "Icons") else { return nil }
+    return NSImage(contentsOf: url)
+}
+
+func aniWowLauncherPromoImage() -> NSImage? {
+    guard let url = resourceBundle?.url(forResource: "launcher-reforged", withExtension: "png", subdirectory: "Icons") else { return nil }
+    return NSImage(contentsOf: url)
+}
+
+func aniWowBrandLogoImage() -> NSImage? {
+    guard let url = resourceBundle?.url(forResource: "aniwow-crest", withExtension: "png", subdirectory: "Icons") else { return turtleIconImage() }
+    return NSImage(contentsOf: url)
 }

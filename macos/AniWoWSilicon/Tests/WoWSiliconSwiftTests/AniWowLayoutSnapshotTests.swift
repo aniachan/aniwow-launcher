@@ -5,8 +5,20 @@ import XCTest
 
 @MainActor
 final class AniWowLayoutSnapshotTests: XCTestCase {
-    func testMainDashboardRendersAtFixedSize() throws {
+    func testMainDashboardRendersAtDefaultSize() throws {
         try render(width: windowWidth, height: windowHeight, name: "aniwow-main-default")
+    }
+
+    func testMainDashboardRendersAtMinimumSize() throws {
+        try render(width: 850, height: 500, name: "aniwow-main-minimum")
+    }
+
+    func testLoginPageRendersInsideLauncher() throws {
+        try render(width: windowWidth, height: windowHeight, name: "aniwow-login", page: .login)
+    }
+
+    func testExtrasPageRendersInsideLauncher() throws {
+        try render(width: 850, height: 500, name: "aniwow-extras", page: .extras)
     }
 
     func testFixedWindowFitsFourteenInchMacBookVisibleArea() {
@@ -36,6 +48,7 @@ final class AniWowLayoutSnapshotTests: XCTestCase {
             backing: .buffered,
             defer: false
         )
+        window.isReleasedWhenClosed = false
         window.contentView = hostingView
         window.setContentSize(NSSize(width: windowWidth, height: windowHeight))
         window.orderFrontRegardless()
@@ -64,25 +77,38 @@ final class AniWowLayoutSnapshotTests: XCTestCase {
         window.close()
     }
 
-    private func render(width: CGFloat, height: CGFloat, name: String) throws {
+    private func render(width: CGFloat, height: CGFloat, name: String, page: LauncherPage = .games) throws {
         let viewModel = MainDashboardViewModel.preview
-        let content = MainDashboardView(
+        let content = ClassicLauncherView(
             viewModel: viewModel,
-            wineMigration: viewModel.wineMigration
+            wineMigration: viewModel.wineMigration,
+            onOptions: {}, onTroubleshooting: {}, onAddons: {}, onMods: {},
+            initialPage: page
         )
+        .background { DashboardBackgroundView() }
+        .tint(Color(red: 0.0, green: 0.62, blue: 0.84))
         .frame(width: width, height: height)
         .environment(\.colorScheme, .dark)
 
-        let renderer = ImageRenderer(content: content)
-        renderer.proposedSize = ProposedViewSize(width: width, height: height)
-        renderer.scale = 1
-
-        let image = try XCTUnwrap(renderer.cgImage)
-        XCTAssertEqual(image.width, Int(width))
-        XCTAssertEqual(image.height, Int(height))
-
-        let representation = NSBitmapImageRep(cgImage: image)
+        // ScrollView and native progress controls require an AppKit host;
+        // ImageRenderer silently omits them from the snapshot.
+        _ = NSApplication.shared
+        let host = NSHostingView(rootView: content)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+            styleMask: [.titled, .closable], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFrontRegardless()
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(host.bounds.width, width, accuracy: 1)
+        XCTAssertEqual(host.bounds.height, height, accuracy: 1)
+        let representation = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: representation)
         let data = try XCTUnwrap(representation.representation(using: .png, properties: [:]))
+        defer { window.close() }
         let basePath = ProcessInfo.processInfo.environment["ANIWOW_UI_SNAPSHOT"]
             ?? FileManager.default.temporaryDirectory
                 .appendingPathComponent("\(name).png").path

@@ -3,10 +3,10 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>AniWowLauncher</AssemblyName>
-    <Version>2.7.6</Version>
-    <AssemblyVersion>2.7.6.0</AssemblyVersion>
-    <FileVersion>2.7.6.0</FileVersion>
-    <InformationalVersion>2.7.6</InformationalVersion>
+    <Version>2.8.0</Version>
+    <AssemblyVersion>2.8.0.0</AssemblyVersion>
+    <FileVersion>2.8.0.0</FileVersion>
+    <InformationalVersion>2.8.0</InformationalVersion>
     <Product>AniWoW Launcher</Product>
     <Description>A warm, guided WotLK 3.3.5a launcher for AniWoW.</Description>
     <Nullable>enable</Nullable>

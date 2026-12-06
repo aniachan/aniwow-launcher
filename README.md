@@ -13,9 +13,16 @@ It includes AniWoW branding, resumable client download, macOS Keychain login,
 Project Reforged content and the same optional addon selection. The source is
 under `macos/AniWoWSilicon` and retains its GPLv3 license.
 
-The fixed-size launcher uses one main card and a guided three-stage flow:
+The Windows/Linux launcher uses one main card and a guided three-stage flow:
 **Account**, **Client**, then **Play**. Progress, install actions and repair are
 shown in context rather than spread across separate dashboard cards.
+
+The native Mac launcher uses a compact Battle.net-style layout with integrated
+macOS traffic lights and AniWoW's catgirl crest. Account entry appears inside
+the launcher before the game page; Project Reforged and addon choices live on
+an in-window Game Options page. Downloads show speed and estimated time
+remaining. Mods and Addons remain unavailable until the client is installed,
+then use the automatically selected client directory.
 
 After sign-in, the launcher automatically synchronizes selected realm extras.
 The **Extras** screen provides independent toggles for Project Reforged and the

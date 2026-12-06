@@ -102,12 +102,13 @@ final class AniWowContentService: @unchecked Sendable {
         managedClientParentURL.appendingPathComponent("Client", isDirectory: true)
     }
 
-    func loadManifest() throws -> Data {
-        guard let url = Bundle.module.url(
+    func loadManifest(in bundle: Bundle = .main) throws -> Data {
+        let resources = aniWowResourceBundle(in: bundle) ?? bundle
+        guard let url = resources.url(
             forResource: "aniwow.macos",
             withExtension: "json",
             subdirectory: "AniWow"
-        ) ?? Bundle.module.url(forResource: "aniwow.macos", withExtension: "json") else {
+        ) ?? resources.url(forResource: "aniwow.macos", withExtension: "json") else {
             throw AniWowContentError.manifestMissing
         }
         return try Data(contentsOf: url)
@@ -150,6 +151,7 @@ final class AniWowContentService: @unchecked Sendable {
 
         let staging = parentDirectory.appendingPathComponent(".aniwow-client-\(UUID().uuidString)", isDirectory: true)
         defer { try? fileManager.removeItem(at: staging) }
+        progress(.init(percent: 90, status: "Extracting client files…"))
         AniWowInstallLog.write("Extracting client archive", staging.path)
         try extractZip(archive, to: staging)
         guard let clientRoot = findClientRoot(in: staging) else {
@@ -356,16 +358,15 @@ final class AniWowContentService: @unchecked Sendable {
         expectedSha256: String,
         progress: @escaping @Sendable (Double, String) -> Void
     ) throws {
+        try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let lease = try AniWowDownloadLease(destination: destination)
+        defer { try? lease.handle.close() }
         if fileManager.fileExists(atPath: destination.path),
            try sha256(destination) == expectedSha256.lowercased() {
             progress(1, "Verified")
             return
         }
 
-        try fileManager.createDirectory(
-            at: destination.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
         let partial = destination.appendingPathExtension("part")
         if expectedBytes > 0,
            let size = try? partial.resourceValues(forKeys: [.fileSizeKey]).fileSize,
@@ -374,12 +375,13 @@ final class AniWowContentService: @unchecked Sendable {
         }
 
         let process = Process()
+        process.standardInput = lease.handle
         process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
         let progressFile = destination.appendingPathExtension("progress")
         try? fileManager.removeItem(at: progressFile)
         process.arguments = [
             "--location", "--fail", "--retry", "3", "--retry-delay", "2",
-            "--continue-at", "-", "--progress-bar", "--stderr", progressFile.path,
+            "--continue-at", "-", "--silent", "--show-error", "--stderr", progressFile.path,
             "--output", partial.path, url
         ]
         // Process must own independent handles. Reusing FileHandle.nullDevice for
@@ -390,20 +392,20 @@ final class AniWowContentService: @unchecked Sendable {
         process.standardError = try FileHandle(
             forWritingTo: URL(fileURLWithPath: "/dev/null")
         )
+        var meter = AniWowTransferMeter(
+            initialBytes: downloadedFileSize(partial), totalBytes: expectedBytes,
+            now: ProcessInfo.processInfo.systemUptime
+        )
         try process.run()
 
         while process.isRunning {
             Thread.sleep(forTimeInterval: 0.25)
-            if let text = readProgressTail(progressFile),
-               let percentage = parsePercentage(text) {
-                progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
-            }
+            let sample = meter.sample(
+                receivedBytes: downloadedFileSize(partial), now: ProcessInfo.processInfo.systemUptime
+            )
+            progress(min(sample.fraction, 0.99), sample.summary)
         }
         process.waitUntilExit()
-        if let text = readProgressTail(progressFile),
-           let percentage = parsePercentage(text) {
-            progress(min(percentage / 100, 0.99), "\(Int(percentage))%")
-        }
         try? fileManager.removeItem(at: progressFile)
         guard process.terminationStatus == 0 else {
             throw AniWowContentError.downloadFailed(
@@ -411,6 +413,7 @@ final class AniWowContentService: @unchecked Sendable {
             )
         }
 
+        progress(0.99, "Verifying download…")
         if expectedBytes > 0 {
             let size = try fileManager.attributesOfItem(atPath: partial.path)[.size] as? NSNumber
             guard size?.int64Value == expectedBytes else {
@@ -460,16 +463,9 @@ final class AniWowContentService: @unchecked Sendable {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private func parsePercentage(_ text: String) -> Double? {
-        guard let range = text.range(of: #"(\d+(?:\.\d+)?)%"#, options: .regularExpression) else {
-            return nil
-        }
-        return Double(text[range].dropLast())
-    }
-
-    private func readProgressTail(_ url: URL) -> String? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return String(decoding: data.suffix(4096), as: UTF8.self)
+    private func downloadedFileSize(_ url: URL) -> Int64 {
+        let attributes = try? fileManager.attributesOfItem(atPath: url.path)
+        return (attributes?[.size] as? NSNumber)?.int64Value ?? 0
     }
 
     private func findClientRoot(in root: URL) -> URL? {

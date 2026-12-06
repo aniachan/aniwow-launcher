@@ -36,6 +36,28 @@ final class AniWowContentServiceTests: XCTestCase {
         XCTAssertEqual((root["addons"] as? [[String: Any]])?.count, 4)
     }
 
+    func testManifestLoadsFromPackagedAppResources() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let contents = root.appendingPathComponent("Launcher.app/Contents")
+        let resources = contents.appendingPathComponent("Resources/WoWSilicon-swift_WoWSiliconSwift.bundle/AniWow")
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        try Data("<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>test.launcher</string><key>CFBundleExecutable</key><string>Launcher</string></dict></plist>".utf8)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+        let expected = try AniWowContentService.shared.loadManifest()
+        try expected.write(to: resources.appendingPathComponent("aniwow.macos.json"))
+        let app = try XCTUnwrap(Bundle(url: contents.deletingLastPathComponent()))
+        XCTAssertEqual(try AniWowContentService.shared.loadManifest(in: app), expected)
+    }
+
+    func testMissingPackagedManifestThrowsInsteadOfTrapping() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).bundle")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bundle = try XCTUnwrap(Bundle(url: root))
+        XCTAssertThrowsError(try AniWowContentService.shared.loadManifest(in: bundle))
+    }
+
     func testAniWowIsDefaultVisibleProfile() throws {
         let manager = VersionManager.makeDefault()
         XCTAssertEqual(manager.currentVersionID, "aniwow")

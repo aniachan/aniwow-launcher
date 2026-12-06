@@ -732,7 +732,7 @@ final class MainDashboardViewModel: ObservableObject {
                     }
                 )
                 await MainActor.run {
-                    self.setGamePath(client)
+                    self.setGamePath(client.appendingPathComponent("Wow.exe"))
                     self.aniWowProgress = 100
                     self.aniWowStatus = "AniWoW client downloaded and verified. Install the Project Reforged extras."
                     self.isAniWowBusy = false

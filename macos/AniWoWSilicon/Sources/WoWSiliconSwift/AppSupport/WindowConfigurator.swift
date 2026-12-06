@@ -48,6 +48,12 @@ struct WindowConfigurator: NSViewRepresentable {
         coordinator.configured = true
         window.isMovableByWindowBackground = true
         window.title = title
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.styleMask.insert(.fullSizeContentView)
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            window.standardWindowButton(button)?.isHidden = false
+        }
         let screenFrame = (window.screen ?? NSScreen.main)?.visibleFrame
         let targetSize = Self.clampedContentSize(
             width: width,
@@ -55,11 +61,10 @@ struct WindowConfigurator: NSViewRepresentable {
             visibleFrame: screenFrame
         )
         window.setContentSize(targetSize)
-        window.contentMinSize = targetSize
-        window.contentMaxSize = targetSize
-        window.styleMask.remove(.resizable)
+        window.contentMinSize = NSSize(width: min(850, targetSize.width), height: min(500, targetSize.height))
+        window.styleMask.insert(.resizable)
         window.collectionBehavior.remove(.fullScreenPrimary)
-        window.standardWindowButton(.zoomButton)?.isEnabled = false
+        window.standardWindowButton(.zoomButton)?.isEnabled = true
         window.center()
         window.delegate = QuitOnCloseWindowDelegate.shared
     }

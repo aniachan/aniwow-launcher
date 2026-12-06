@@ -5,7 +5,6 @@ struct MainDashboardView: View {
     @ObservedObject var viewModel: MainDashboardViewModel
     @ObservedObject var wineMigration: WineMigrationViewModel
     @State private var showOptionsSheet = false
-    @State private var showAniWowSetup = false
     @State private var showPatchAlert = false
     @State private var patchAlertTitle = "Patching"
     @State private var patchAlertMessage = ""
@@ -17,70 +16,27 @@ struct MainDashboardView: View {
     @State private var modManagerViewModel: ModManagerViewModel?
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            DashboardBackgroundView()
-                .ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                HeaderView(
-                    title: viewModel.versionDisplayName,
-                    subtitle: viewModel.subtitleText,
-                    versions: viewModel.versions,
-                    currentVersionID: viewModel.currentVersionID,
-                    onSelectVersion: viewModel.selectVersion,
-                    onAddVersion: viewModel.addVersion,
-                    onRemoveVersion: viewModel.removeVersion,
-                    wantsLauncher: viewModel.currentVersionWantsLauncher,
-                    hasLauncher: viewModel.currentVersionHasLauncher,
-                    launcherName: viewModel.currentVersionLauncherName,
-                    isLauncherLoading: viewModel.isLauncherLoading,
-                    onOpenLauncher: viewModel.launchThirdPartyLauncher,
-                    onInstallLauncher: viewModel.installLauncher,
-                    wineProcessCount: viewModel.wineProcessCount,
-                    isForceQuittingWine: viewModel.isForceQuittingWine,
-                    onForceQuitWine: viewModel.forceQuitWine
+        ClassicLauncherView(
+            viewModel: viewModel,
+            wineMigration: wineMigration,
+            onOptions: { showOptionsSheet = true },
+            onTroubleshooting: {
+                troubleshootingViewModel = TroubleshootingViewModel(
+                    context: viewModel.makeTroubleshootingContext(),
+                    onGamePathSelected: viewModel.setGamePath
                 )
-                .padding(.top, 14)
-                .padding(.horizontal, 24)
-
-                AniWowHomeView(
-                    viewModel: viewModel,
-                    onOpenSetup: { showAniWowSetup = true }
-                )
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                .frame(minHeight: 0, maxHeight: .infinity)
-
-                BottomBarView(
-                    supportsAddons: viewModel.supportsAddons,
-                    supportsMods: viewModel.supportsMods,
-                    onAniWow: { showAniWowSetup = true },
-                    onOptions: { showOptionsSheet = true },
-                    onTroubleshooting: {
-                        troubleshootingViewModel = TroubleshootingViewModel(
-                            context: viewModel.makeTroubleshootingContext(),
-                            onGamePathSelected: viewModel.setGamePath
-                        )
-                    },
-                    onAddons: {
-                        addonManagerViewModel = AddonManagerViewModel(gamePath: viewModel.currentVersion?.gamePath)
-                    },
-                    onMods: {
-                        guard let version = viewModel.currentVersion else { return }
-                        modManagerViewModel = ModManagerViewModel(version: version, supportsDLL: viewModel.supportsMods)
-                    },
-                    onPlay: viewModel.launchGame,
-                    canPlay: viewModel.canLaunch,
-                    isBusy: viewModel.isGameOperationInProgress
-                        || viewModel.isForceQuittingWine
-                        || viewModel.isCheckingWineProcesses
-                        || wineMigration.isMigrationInProgress
-                )
-                .padding(.horizontal, 24)
-                .padding(.bottom, 14)
+            },
+            onAddons: {
+                addonManagerViewModel = AddonManagerViewModel(gamePath: viewModel.currentVersion?.gamePath)
+            },
+            onMods: {
+                guard let version = viewModel.currentVersion else { return }
+                modManagerViewModel = ModManagerViewModel(version: version, supportsDLL: viewModel.supportsMods)
             }
-
-        }
+        )
+        .background { DashboardBackgroundView() }
+        .ignoresSafeArea()
+        .tint(Color(red: 0.0, green: 0.62, blue: 0.84))
         .task {
             await viewModel.monitorWineProcesses()
         }
@@ -92,11 +48,6 @@ struct MainDashboardView: View {
                 onClose: { showOptionsSheet = false }
             )
             .frame(width: 780, height: 540)
-        }
-        .sheet(isPresented: $showAniWowSetup) {
-            AniWowSetupView(viewModel: viewModel) {
-                showAniWowSetup = false
-            }
         }
         .alert(patchAlertTitle, isPresented: $showPatchAlert) {
             Button("OK", role: .cancel) { }
@@ -223,209 +174,6 @@ struct MainDashboardView: View {
         )) {
             PatchingLoadingView()
                 .interactiveDismissDisabled(true)
-        }
-    }
-}
-
-struct AniWowHomeView: View {
-    @ObservedObject var viewModel: MainDashboardViewModel
-    let onOpenSetup: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 18) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(viewModel.hasAniWowClient ? "YOUR ADVENTURE IS READY TO SET UP" : "INSTALL ANIWOW")
-                        .font(.system(size: 25, weight: .bold, design: .serif))
-                        .foregroundStyle(Color(red: 0.96, green: 0.83, blue: 0.48))
-                    Text(startHereText)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                if !viewModel.hasAniWowClient {
-                    Button("DOWNLOAD FULL CLIENT") {
-                        viewModel.downloadAniWowClient()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(viewModel.isAniWowBusy)
-                } else {
-                    Button("SIGN IN & CHOOSE EXTRAS", action: onOpenSetup)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                }
-            }
-            .padding(.bottom, 10)
-
-            Divider()
-
-            AniWowStepRow(
-                    number: "1",
-                    title: "GAME CLIENT",
-                    detail: viewModel.aniWowClientPathText
-                ) {
-                    if viewModel.hasAniWowClient {
-                        HStack {
-                            Button("Change…", action: viewModel.selectGamePath)
-                            Button("Finder", action: viewModel.openGameDirectory)
-                                .disabled(!viewModel.canOpenGameDirectory)
-                        }
-                    } else {
-                        VStack(spacing: 8) {
-                            Button("Download Client…", action: viewModel.downloadAniWowClient)
-                                .buttonStyle(.borderedProminent)
-                            Button("Use Existing Client…", action: viewModel.selectGamePath)
-                                .buttonStyle(.bordered)
-                        }
-                    }
-                }
-            .padding(.vertical, 9)
-
-            Divider()
-
-            AniWowStepRow(
-                    number: "2",
-                    title: "ACCOUNT & EXTRAS",
-                    detail: viewModel.aniWowAccountReady
-                        ? "Account ready · choose Project Reforged and addons"
-                        : "Enter your AniWoW account and choose optional content"
-                ) {
-                    Button("Open AniWoW Setup", action: onOpenSetup)
-                        .buttonStyle(.borderedProminent)
-                }
-            .padding(.vertical, 9)
-
-            Divider()
-
-            AniWowStepRow(
-                    number: "3",
-                    title: "MAC COMPATIBILITY",
-                    detail: viewModel.gamePatchStatus.text
-                ) {
-                    VStack(spacing: 8) {
-                        Button(viewModel.isGamePatched ? "Patch Applied" : "Apply Mac Patch") {
-                            viewModel.patchGame()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(
-                            !viewModel.isGamePatchActionable
-                                || viewModel.isGamePatched
-                                || viewModel.isGameOperationInProgress
-                        )
-                        if viewModel.isGamePatched {
-                            Button("Unpatch", action: viewModel.unpatchGame)
-                                .buttonStyle(.borderless)
-                                .font(.caption)
-                        }
-                    }
-                }
-            .padding(.vertical, 9)
-
-            if viewModel.isAniWowBusy || viewModel.aniWowProgress > 0 {
-                Divider()
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(viewModel.aniWowStatus)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text("\(Int(viewModel.aniWowProgress))%")
-                            .font(.caption.monospacedDigit().weight(.semibold))
-                    }
-                    ProgressView(value: viewModel.aniWowProgress, total: 100)
-                }
-                .padding(.vertical, 8)
-            }
-
-            Spacer(minLength: 0)
-
-            Divider()
-            HStack(spacing: 10) {
-                Image(systemName: viewModel.canLaunch ? "checkmark.circle.fill" : "info.circle.fill")
-                    .foregroundStyle(viewModel.canLaunch ? Color.green : Color.cyan)
-                Text(nextStepText)
-                    .font(.callout.weight(.medium))
-            }
-            .padding(.top, 9)
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 18)
-                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.72))
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18)
-                .strokeBorder(Color.cyan.opacity(0.26))
-        }
-    }
-
-    private var startHereText: String {
-        if !viewModel.hasAniWowClient {
-            return "Start here. The launcher downloads the verified 17.7 GB client to ~/Applications/AniWoW/Client and selects it automatically."
-        }
-        if !viewModel.aniWowAccountReady {
-            return "The client is installed. Open AniWoW Setup to enter your account and choose Project Reforged and addons."
-        }
-        if !viewModel.isGamePatched {
-            return "Account and content are ready. Apply the one-time Mac compatibility patch before pressing Play."
-        }
-        return "Everything is configured. Use the Play button below to launch World of Warcraft."
-    }
-
-    private var nextStepText: String {
-        if !viewModel.hasAniWowClient {
-            return "Next step: download the full AniWoW game client."
-        }
-        if !viewModel.aniWowAccountReady || !viewModel.isGamePatched {
-            return "Next step: open AniWoW Setup, then apply the Mac patch."
-        }
-        return "Ready for adventure. Press Play below."
-    }
-}
-
-private struct AniWowStepRow<Actions: View>: View {
-    let number: String
-    let title: String
-    let detail: String
-    let actions: Actions
-
-    init(
-        number: String,
-        title: String,
-        detail: String,
-        @ViewBuilder actions: () -> Actions
-    ) {
-        self.number = number
-        self.title = title
-        self.detail = detail
-        self.actions = actions()
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(number)
-                    .font(.caption.bold())
-                    .foregroundStyle(.black)
-                    .frame(width: 24, height: 24)
-                    .background(Color.cyan, in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.caption.bold())
-                        .foregroundStyle(.cyan)
-                    Text(detail)
-                        .font(.callout)
-                        .foregroundStyle(.primary)
-                        .lineLimit(3)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer(minLength: 12)
-            actions
         }
     }
 }
@@ -902,7 +650,7 @@ private struct BottomActionButton: View {
     }
 }
 
-private struct AddVersionSheet: View {
+struct AddVersionSheet: View {
     let onAdd: (String, String, Bool) -> Void
     let onCancel: () -> Void
 
