@@ -20,6 +20,7 @@ try
     TestContentSettingsDefaults(root);
     await TestProjectReforgedRemovalRestoresOriginalsAsync(root);
     TestProjectReforgedExecutablePatchVerification(root);
+    await TestProjectReforgedBuiltInGluePatchAsync(root);
     Console.WriteLine("AniWowLauncher tests passed.");
     return 0;
 }
@@ -344,6 +345,64 @@ static void TestProjectReforgedExecutablePatchVerification(string root)
         foreach (var offset in offsets)
             replacement.CopyTo(bytes, offset);
     }
+}
+
+static async Task TestProjectReforgedBuiltInGluePatchAsync(string root)
+{
+    var client = Path.Combine(root, "project-reforged-builtin-glue");
+    var stateDirectory = Path.Combine(client, ".portalkeeper", "project-reforged");
+    Directory.CreateDirectory(stateDirectory);
+    var executable = Path.Combine(client, "Wow.exe");
+    var bytes = new byte[0x416000];
+
+    SetBytes(0x1F41BF, new byte[] { 0x74 });
+    SetBytes(0x415A27, new byte[] { 0x5E, 0x8B, 0xE5, 0x5D, 0xC3 });
+    SetBytes(0x415A3F, new byte[] { 0x01 });
+    SetBytes(0x415A95, new byte[] { 0x01 });
+    SetBytes(0x415B46, new byte[] { 0x7F });
+    SetBytes(0x415B5F, new byte[] { 0x83, 0xC0, 0x03, 0x5E, 0x8B, 0xE5, 0x5D });
+    var originalBytes = (byte[])bytes.Clone();
+    File.WriteAllBytes(executable, bytes);
+
+    Assert(!ProjectReforgedInstallerService.IsWowExecutablePatched(client),
+        "A stock executable was reported as GlueXML patched.");
+    ProjectReforgedInstallerService.ApplyGlueXmlPatch(client);
+    Assert(ProjectReforgedInstallerService.IsWowExecutablePatched(client),
+        "The built-in GlueXML patch did not produce the expected executable mutations.");
+
+    File.WriteAllText(
+        Path.Combine(stateDirectory, "state.json"),
+        """
+        {
+          "Version": "1.6.2",
+          "WowPatched": true,
+          "WowPatchMode": "builtin-gluexml",
+          "Files": [],
+          "FileHashes": {},
+          "Directories": []
+        }
+        """);
+    await new ProjectReforgedInstallerService().RemoveAsync(client);
+    Assert(File.ReadAllBytes(executable).SequenceEqual(originalBytes),
+        "Removal did not restore the stock executable after the built-in GlueXML patch.");
+    Assert(!Directory.Exists(stateDirectory),
+        "Built-in GlueXML removal did not clear the Project Reforged state.");
+
+    bytes[0x415A3F] = 0x02;
+    File.WriteAllBytes(executable, bytes);
+    try
+    {
+        ProjectReforgedInstallerService.ApplyGlueXmlPatch(client);
+        throw new Exception("The built-in GlueXML patch accepted unexpected executable bytes.");
+    }
+    catch (InvalidDataException)
+    {
+        Assert(File.ReadAllBytes(executable)[0x1F41BF] == 0x74,
+            "The built-in GlueXML patch changed Wow.exe before validating every mutation.");
+    }
+
+    void SetBytes(int offset, byte[] replacement) =>
+        replacement.CopyTo(bytes, offset);
 }
 
 static byte[] CreateClientArchive()

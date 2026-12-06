@@ -3,7 +3,7 @@ import Foundation
 
 let windowWidth: CGFloat = 1000
 let windowHeight: CGFloat = 560
-let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.8.1"
+let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.8.2"
 
 // SwiftPM's generated Bundle.module traps when its build-time path is gone.
 // Resolve both the packaged Resources directory and a CLI build without trapping.

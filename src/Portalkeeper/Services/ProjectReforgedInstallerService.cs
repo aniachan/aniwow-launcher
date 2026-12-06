@@ -28,15 +28,20 @@ public sealed class ProjectReforgedInstallerService
         "https://pub-0f05631d243e4046993fc02ca7be9542.r2.dev/Wrath%20of%20the%20Lich%20King/patches";
     private readonly HttpClient _http;
 
+    private const string OfficialWowPatchMode = "official-patcher";
+    private const string BuiltInGlueXmlWowPatchMode = "builtin-gluexml";
+
     // St0ny patch 19 ("Allow custom GlueXML") in the Project Reforged preset.
-    private static readonly (int Offset, byte[] Bytes)[] RequiredWowPatchBytes =
+    private static readonly (int Offset, byte[] Original, byte[] Patched)[] RequiredWowPatchBytes =
     {
-        (0x1F41BF, new byte[] { 0xEB }),
-        (0x415A27, new byte[] { 0xB0, 0x03, 0x5E, 0xC9, 0xC3 }),
-        (0x415A3F, new byte[] { 0x03 }),
-        (0x415A95, new byte[] { 0x03 }),
-        (0x415B46, new byte[] { 0xEB }),
-        (0x415B5F, new byte[] { 0xB8, 0x03, 0x00, 0x00, 0x00, 0xEB, 0xED })
+        (0x1F41BF, new byte[] { 0x74 }, new byte[] { 0xEB }),
+        (0x415A27, new byte[] { 0x5E, 0x8B, 0xE5, 0x5D, 0xC3 },
+            new byte[] { 0xB0, 0x03, 0x5E, 0xC9, 0xC3 }),
+        (0x415A3F, new byte[] { 0x01 }, new byte[] { 0x03 }),
+        (0x415A95, new byte[] { 0x01 }, new byte[] { 0x03 }),
+        (0x415B46, new byte[] { 0x7F }, new byte[] { 0xEB }),
+        (0x415B5F, new byte[] { 0x83, 0xC0, 0x03, 0x5E, 0x8B, 0xE5, 0x5D },
+            new byte[] { 0xB8, 0x03, 0x00, 0x00, 0x00, 0xEB, 0xED })
     };
 
     private static readonly ReforgedFile[] MpqFiles =
@@ -136,10 +141,6 @@ public sealed class ProjectReforgedInstallerService
             return;
         }
         var state = LoadState(root) ?? new ReforgedState { Version = Version };
-        if (PowerShellPath() is null)
-            throw new InvalidOperationException(
-                "PowerShell is required before Project Reforged can be installed.");
-
         var missingFiles = new List<ReforgedFile>();
         foreach (var file in MpqFiles)
         {
@@ -221,11 +222,19 @@ public sealed class ProjectReforgedInstallerService
             "St0nys-AIO-WoW-EXE-Patcher", "apply_patches.ps1");
         if (ReconcileWowPatchState(root))
         {
-            if (!File.Exists(patcherScript))
-                throw new InvalidOperationException(
-                    "Project Reforged cannot restore Wow.exe because its patcher state is missing. No managed files were removed.");
-            progress?.Report(new(10, "Restoring the original Wow.exe..."));
-            await RunPatcherAsync(root, patcherScript, "none", cancellationToken);
+            if (state.WowPatchMode == BuiltInGlueXmlWowPatchMode)
+            {
+                progress?.Report(new(10, "Restoring the original Wow.exe GlueXML checks..."));
+                RestoreGlueXmlPatch(root);
+            }
+            else
+            {
+                if (!File.Exists(patcherScript))
+                    throw new InvalidOperationException(
+                        "Project Reforged cannot restore Wow.exe because its patcher state is missing. No managed files were removed.");
+                progress?.Report(new(10, "Restoring the original Wow.exe..."));
+                await RunPatcherAsync(root, patcherScript, "none", cancellationToken);
+            }
         }
 
         var backup = Path.Combine(
@@ -404,15 +413,30 @@ public sealed class ProjectReforgedInstallerService
             .FirstOrDefault()
             ?? throw new InvalidDataException("The Project Reforged patcher archive is invalid.");
 
-        progress?.Report(new(99, "Applying the official Project Reforged executable preset..."));
-        await RunPatcherAsync(root, script, "reforged", cancellationToken);
+        var powerShell = PowerShellPath();
+        if (powerShell is not null)
+        {
+            progress?.Report(new(99, "Applying the official Project Reforged executable preset..."));
+            await RunPatcherAsync(root, script, "reforged", cancellationToken, powerShell);
+            state.WowPatchMode = OfficialWowPatchMode;
+        }
+
         if (!IsWowExecutablePatched(root))
         {
-            state.WowPatched = false;
-            SaveState(root, state);
-            throw new InvalidDataException(
-                "The Project Reforged patcher exited successfully, but Wow.exe does not contain the required custom GlueXML mutations. See patcher.log.");
+            progress?.Report(new(
+                99,
+                powerShell is null
+                    ? "PowerShell 7 was not found. Applying the verified GlueXML compatibility patch..."
+                    : "The Windows PowerShell helper did not modify Wow.exe. Applying the verified GlueXML compatibility patch..."));
+            ApplyGlueXmlPatch(root, Path.Combine(
+                root, ".portalkeeper", "project-reforged", "patcher.log"));
+            state.WowPatchMode = BuiltInGlueXmlWowPatchMode;
         }
+
+        if (!IsWowExecutablePatched(root))
+            throw new InvalidDataException(
+                "Wow.exe still does not contain the required custom GlueXML mutations after patching. See patcher.log.");
+
         state.WowPatched = true;
         SaveState(root, state);
     }
@@ -442,8 +466,8 @@ public sealed class ProjectReforgedInstallerService
         try
         {
             using var stream = File.OpenRead(executable);
-            Span<byte> actual = stackalloc byte[RequiredWowPatchBytes.Max(entry => entry.Bytes.Length)];
-            foreach (var (offset, expected) in RequiredWowPatchBytes)
+            Span<byte> actual = stackalloc byte[RequiredWowPatchBytes.Max(entry => entry.Patched.Length)];
+            foreach (var (offset, _, expected) in RequiredWowPatchBytes)
             {
                 if (stream.Length < offset + expected.Length)
                     return false;
@@ -464,9 +488,10 @@ public sealed class ProjectReforgedInstallerService
         string root,
         string script,
         string selection,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? executable = null)
     {
-        var executable = PowerShellPath()
+        executable ??= PowerShellPath()
             ?? throw new InvalidOperationException(
                 "PowerShell is required for the Project Reforged Wow.exe patches.");
         var wow = ClientService.FindWowExecutable(root)
@@ -502,6 +527,64 @@ public sealed class ProjectReforgedInstallerService
         if (process.ExitCode != 0)
             throw new InvalidOperationException(
                 $"Project Reforged executable patching failed with exit code {process.ExitCode}. See {logPath}.");
+    }
+
+    internal static void ApplyGlueXmlPatch(string clientDirectory, string? logPath = null) =>
+        SetGlueXmlPatch(clientDirectory, apply: true, logPath);
+
+    internal static void RestoreGlueXmlPatch(string clientDirectory) =>
+        SetGlueXmlPatch(clientDirectory, apply: false, logPath: null);
+
+    private static void SetGlueXmlPatch(string clientDirectory, bool apply, string? logPath)
+    {
+        var executable = ClientService.FindWowExecutable(clientDirectory)
+            ?? throw new FileNotFoundException("Wow.exe was not found.");
+
+        using var stream = new FileStream(
+            executable, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+        Span<byte> actual = stackalloc byte[RequiredWowPatchBytes.Max(entry => entry.Patched.Length)];
+        var changes = new List<(int Offset, byte[] Bytes)>();
+        foreach (var (offset, original, patched) in RequiredWowPatchBytes)
+        {
+            var source = apply ? patched : original;
+            var other = apply ? original : patched;
+            if (stream.Length < offset + source.Length)
+                throw new InvalidDataException(
+                    $"Wow.exe is too small to contain the Project Reforged patch at 0x{offset:X}.");
+            stream.Position = offset;
+            stream.ReadExactly(actual[..source.Length]);
+            var current = actual[..source.Length];
+            if (current.SequenceEqual(source))
+                continue;
+            if (!current.SequenceEqual(other))
+                throw new InvalidDataException(
+                    $"Wow.exe contains unexpected bytes at 0x{offset:X}; refusing to patch it.");
+
+            changes.Add((offset, source));
+        }
+
+        foreach (var (offset, bytes) in changes)
+        {
+            stream.Position = offset;
+            stream.Write(bytes);
+        }
+        if (changes.Count > 0)
+            stream.Flush(flushToDisk: true);
+
+        if (!apply)
+            return;
+        if (!IsWowExecutablePatched(clientDirectory))
+            throw new InvalidDataException(
+                "The built-in GlueXML patch did not produce the required executable mutations.");
+        if (logPath is null)
+            return;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+        File.AppendAllText(
+            logPath,
+            "The official PowerShell patcher was unavailable or did not modify Wow.exe; " +
+            "the launcher applied St0ny patch 19's six verified GlueXML mutations." +
+            Environment.NewLine);
     }
 
     private async Task<string> DownloadDependencyAsync(
@@ -744,6 +827,7 @@ public sealed class ProjectReforgedInstallerService
         public string Version { get; set; } = "";
         public DateTimeOffset? InstalledAtUtc { get; set; }
         public bool WowPatched { get; set; }
+        public string WowPatchMode { get; set; } = "";
         public List<string> Files { get; set; } = new();
         public Dictionary<string, string> FileHashes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public List<string> Directories { get; set; } = new();
