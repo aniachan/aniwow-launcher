@@ -14,6 +14,7 @@ try
     TestRealmArchiveMetadata();
     TestOneClickLoginArguments();
     await TestLauncherUpdateManifestAsync();
+    TestReleaseEndpointsUseCurrentRepository();
     TestLauncherDirectoryReplacement(root);
     TestDiscordPresenceUnavailableIsNonFatal();
     TestContentSettingsDefaults(root);
@@ -168,6 +169,18 @@ static async Task TestLauncherUpdateManifestAsync()
         "Linux launcher update did not select the Linux package.");
     Assert(platformRelease.Sha256 == new string('b', 64),
         "Linux launcher update did not use the platform SHA-256.");
+}
+
+static void TestReleaseEndpointsUseCurrentRepository()
+{
+    Assert(
+        PortalkeeperReleaseService.LatestReleaseEndpoint ==
+            "https://api.github.com/repos/aniachan/aniwow-launcher/releases/latest",
+        "The release check does not use the current launcher repository.");
+    Assert(
+        PortalkeeperReleaseService.ReleaseUri("v2.7.6")?.ToString() ==
+            "https://github.com/aniachan/aniwow-launcher/releases/tag/v2.7.6",
+        "Release links do not use the current launcher repository.");
 }
 
 static void TestLauncherDirectoryReplacement(string root)

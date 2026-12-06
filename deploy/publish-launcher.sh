@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Refresh AniWoW launcher metadata from the already-installed release package.
-# The launcher itself is built from jdhirst/aniwow-launcher releases.
+# The launcher itself is built from aniachan/aniwow-launcher releases.
 set -euo pipefail
 
 readonly PANEL=/opt/wotlk/panel

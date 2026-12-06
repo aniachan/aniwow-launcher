@@ -30,7 +30,7 @@ while (($#)); do
     esac
 done
 
-[[ "$release_url" =~ ^https://github\.com/jdhirst/aniwow-launcher/releases/ ]] || {
+[[ "$release_url" =~ ^https://github\.com/aniachan/aniwow-launcher/releases/ ]] || {
     echo "ERROR: release URL must come from the AniWoW launcher GitHub releases." >&2
     exit 1
 }
@@ -38,7 +38,7 @@ done
     echo "ERROR: a pinned Windows ZIP SHA-256 is required." >&2
     exit 1
 }
-[[ "$linux_release_url" =~ ^https://github\.com/jdhirst/aniwow-launcher/releases/ ]] || {
+[[ "$linux_release_url" =~ ^https://github\.com/aniachan/aniwow-launcher/releases/ ]] || {
     echo "ERROR: Linux release URL must come from the AniWoW launcher GitHub releases." >&2
     exit 1
 }
@@ -47,7 +47,7 @@ done
     exit 1
 }
 if [[ -n "$mac_release_url$mac_expected_sha256$mac_appcast_url$mac_appcast_expected_sha256" ]]; then
-    [[ "$mac_release_url" =~ ^https://github\.com/jdhirst/aniwow-launcher/releases/ ]] || {
+    [[ "$mac_release_url" =~ ^https://github\.com/aniachan/aniwow-launcher/releases/ ]] || {
         echo "ERROR: macOS DMG URL must come from the AniWoW launcher GitHub releases." >&2
         exit 1
     }
@@ -55,7 +55,7 @@ if [[ -n "$mac_release_url$mac_expected_sha256$mac_appcast_url$mac_appcast_expec
         echo "ERROR: a pinned macOS DMG SHA-256 is required." >&2
         exit 1
     }
-    [[ "$mac_appcast_url" =~ ^https://github\.com/jdhirst/aniwow-launcher/releases/ ]] || {
+    [[ "$mac_appcast_url" =~ ^https://github\.com/aniachan/aniwow-launcher/releases/ ]] || {
         echo "ERROR: macOS appcast URL must come from the AniWoW launcher GitHub releases." >&2
         exit 1
     }
