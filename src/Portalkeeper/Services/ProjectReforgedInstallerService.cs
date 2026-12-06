@@ -28,6 +28,17 @@ public sealed class ProjectReforgedInstallerService
         "https://pub-0f05631d243e4046993fc02ca7be9542.r2.dev/Wrath%20of%20the%20Lich%20King/patches";
     private readonly HttpClient _http;
 
+    // St0ny patch 19 ("Allow custom GlueXML") in the Project Reforged preset.
+    private static readonly (int Offset, byte[] Bytes)[] RequiredWowPatchBytes =
+    {
+        (0x1F41BF, new byte[] { 0xEB }),
+        (0x415A27, new byte[] { 0xB0, 0x03, 0x5E, 0xC9, 0xC3 }),
+        (0x415A3F, new byte[] { 0x03 }),
+        (0x415A95, new byte[] { 0x03 }),
+        (0x415B46, new byte[] { 0xEB }),
+        (0x415B5F, new byte[] { 0xB8, 0x03, 0x00, 0x00, 0x00, 0xEB, 0xED })
+    };
+
     private static readonly ReforgedFile[] MpqFiles =
     {
         new("A", "Characters & NPCs", "patch-A.mpq", 2741796115,
@@ -89,7 +100,8 @@ public sealed class ProjectReforgedInstallerService
         try
         {
             var state = LoadState(clientDirectory);
-            return state is not null && state.Version == Version && state.WowPatched &&
+            return state is not null && state.Version == Version &&
+                ReconcileWowPatchState(clientDirectory) &&
                 MpqFiles.All(file =>
                 {
                     var path = Path.Combine(clientDirectory, "Data", file.FileName);
@@ -118,12 +130,12 @@ public sealed class ProjectReforgedInstallerService
 
         var work = Path.Combine(root, ".portalkeeper", "project-reforged");
         Directory.CreateDirectory(work);
-        var state = LoadState(root) ?? new ReforgedState { Version = Version };
         if (IsInstalled(root))
         {
             progress?.Report(new(100, "Project Reforged is installed."));
             return;
         }
+        var state = LoadState(root) ?? new ReforgedState { Version = Version };
         if (PowerShellPath() is null)
             throw new InvalidOperationException(
                 "PowerShell is required before Project Reforged can be installed.");
@@ -207,7 +219,7 @@ public sealed class ProjectReforgedInstallerService
         var patcherScript = Path.Combine(
             root, ".portalkeeper", "project-reforged", "patcher",
             "St0nys-AIO-WoW-EXE-Patcher", "apply_patches.ps1");
-        if (state.WowPatched)
+        if (ReconcileWowPatchState(root))
         {
             if (!File.Exists(patcherScript))
                 throw new InvalidOperationException(
@@ -394,8 +406,58 @@ public sealed class ProjectReforgedInstallerService
 
         progress?.Report(new(99, "Applying the official Project Reforged executable preset..."));
         await RunPatcherAsync(root, script, "reforged", cancellationToken);
+        if (!IsWowExecutablePatched(root))
+        {
+            state.WowPatched = false;
+            SaveState(root, state);
+            throw new InvalidDataException(
+                "The Project Reforged patcher exited successfully, but Wow.exe does not contain the required custom GlueXML mutations. See patcher.log.");
+        }
         state.WowPatched = true;
         SaveState(root, state);
+    }
+
+    internal bool ReconcileWowPatchState(string clientDirectory)
+    {
+        var root = Path.GetFullPath(clientDirectory);
+        var state = LoadState(root);
+        if (state is null)
+            return false;
+
+        var executableIsPatched = IsWowExecutablePatched(root);
+        if (state.WowPatched && !executableIsPatched)
+        {
+            state.WowPatched = false;
+            SaveState(root, state);
+        }
+        return state.WowPatched && executableIsPatched;
+    }
+
+    internal static bool IsWowExecutablePatched(string clientDirectory)
+    {
+        var executable = ClientService.FindWowExecutable(clientDirectory);
+        if (executable is null)
+            return false;
+
+        try
+        {
+            using var stream = File.OpenRead(executable);
+            Span<byte> actual = stackalloc byte[RequiredWowPatchBytes.Max(entry => entry.Bytes.Length)];
+            foreach (var (offset, expected) in RequiredWowPatchBytes)
+            {
+                if (stream.Length < offset + expected.Length)
+                    return false;
+                stream.Position = offset;
+                stream.ReadExactly(actual[..expected.Length]);
+                if (!actual[..expected.Length].SequenceEqual(expected))
+                    return false;
+            }
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private async Task RunPatcherAsync(

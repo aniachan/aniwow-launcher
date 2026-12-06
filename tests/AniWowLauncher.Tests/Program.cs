@@ -19,6 +19,7 @@ try
     TestDiscordPresenceUnavailableIsNonFatal();
     TestContentSettingsDefaults(root);
     await TestProjectReforgedRemovalRestoresOriginalsAsync(root);
+    TestProjectReforgedExecutablePatchVerification(root);
     Console.WriteLine("AniWowLauncher tests passed.");
     return 0;
 }
@@ -178,8 +179,8 @@ static void TestReleaseEndpointsUseCurrentRepository()
             "https://api.github.com/repos/aniachan/aniwow-launcher/releases/latest",
         "The release check does not use the current launcher repository.");
     Assert(
-        PortalkeeperReleaseService.ReleaseUri("v2.7.6")?.ToString() ==
-            "https://github.com/aniachan/aniwow-launcher/releases/tag/v2.7.6",
+        PortalkeeperReleaseService.ReleaseUri("v2.8.1")?.ToString() ==
+            "https://github.com/aniachan/aniwow-launcher/releases/tag/v2.8.1",
         "Release links do not use the current launcher repository.");
 }
 
@@ -265,6 +266,84 @@ static async Task TestProjectReforgedRemovalRestoresOriginalsAsync(string root)
             Path.Combine(client, ".portalkeeper", "backups", "project-reforged"),
             "removed-*").Any(),
         "Project Reforged removal did not retain a recovery copy.");
+}
+
+static void TestProjectReforgedExecutablePatchVerification(string root)
+{
+    var client = Path.Combine(root, "project-reforged-executable");
+    var stateDirectory = Path.Combine(client, ".portalkeeper", "project-reforged");
+    var dataDirectory = Path.Combine(client, "Data");
+    Directory.CreateDirectory(stateDirectory);
+    Directory.CreateDirectory(dataDirectory);
+    var executable = Path.Combine(client, "Wow.exe");
+    var bytes = new byte[0x416000];
+    File.WriteAllBytes(executable, bytes);
+    foreach (var (name, length) in new[]
+             {
+                 ("patch-A.mpq", 2741796115L),
+                 ("patch-B.mpq", 2040887040L),
+                 ("patch-C.mpq", 2507501439L),
+                 ("patch-D.mpq", 3320209984L),
+                 ("patch-E.mpq", 2165242300L),
+                 ("patch-G.mpq", 3389940975L),
+                 ("patch-I.mpq", 433079988L),
+                 ("patch-M.mpq", 2892452324L),
+                 ("patch-N.mpq", 4157956L),
+                 ("patch-P.mpq", 84762646L),
+                 ("patch-S.mpq", 412728257L),
+                 ("patch-U.mpq", 34909503L)
+             })
+    {
+        using var file = File.Create(Path.Combine(dataDirectory, name));
+        file.SetLength(length);
+    }
+
+    var service = new ProjectReforgedInstallerService();
+    WriteState(wowPatched: true);
+    Assert(!service.IsInstalled(client),
+        "Project Reforged reported installed with WowPatched=true for a stock executable.");
+    using (var state = System.Text.Json.JsonDocument.Parse(
+               File.ReadAllText(Path.Combine(stateDirectory, "state.json"))))
+    {
+        Assert(!state.RootElement.GetProperty("WowPatched").GetBoolean(),
+            "The stale WowPatched flag was not cleared.");
+    }
+
+    Patch(new[] { 0x1F41BF }, new byte[] { 0xEB });
+    Patch(new[] { 0x415A27 }, new byte[] { 0xB0, 0x03, 0x5E, 0xC9, 0xC3 });
+    Patch(new[] { 0x415A3F }, new byte[] { 0x03 });
+    Patch(new[] { 0x415A95 }, new byte[] { 0x03 });
+    Patch(new[] { 0x415B46 }, new byte[] { 0xEB });
+    Patch(new[] { 0x415B5F }, new byte[] { 0xB8, 0x03, 0x00, 0x00, 0x00, 0xEB, 0xED });
+    File.WriteAllBytes(executable, bytes);
+    WriteState(wowPatched: true);
+
+    Assert(service.IsInstalled(client),
+        "Project Reforged rejected a genuinely patched synthetic installation.");
+    Assert(ProjectReforgedInstallerService.IsWowExecutablePatched(client),
+        "A genuinely patched synthetic executable was rejected.");
+    Assert(service.IsInstalled(client),
+        "A genuinely patched synthetic executable did not retain WowPatched=true.");
+
+    void WriteState(bool wowPatched)
+    {
+        File.WriteAllText(Path.Combine(stateDirectory, "state.json"),
+            $$"""
+            {
+              "Version": "1.6.2",
+              "WowPatched": {{(wowPatched ? "true" : "false")}},
+              "Files": [],
+              "FileHashes": {},
+              "Directories": []
+            }
+            """);
+    }
+
+    void Patch(int[] offsets, byte[] replacement)
+    {
+        foreach (var offset in offsets)
+            replacement.CopyTo(bytes, offset);
+    }
 }
 
 static byte[] CreateClientArchive()
